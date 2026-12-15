@@ -29,7 +29,9 @@ const quotation = {
 	children: 1,
 	infants: 0,
 	label: 'Gold',
-	pp_include_infants: false
+	pp_include_infants: false,
+	price_modes: ['total', 'by_type'],
+	pp_split: { child_shares: ['hotels', 'bogus'], infant_shares: [], adult: 1, child: 1, infant: null }
 } as unknown as Quotation;
 
 describe('quotationToForm (edit reopen)', () => {
@@ -47,6 +49,9 @@ describe('quotationToForm (edit reopen)', () => {
 		expect(form.roeValue).toBe(78);
 		expect(form.adults).toBe(4);
 		expect(form.label).toBe('Gold');
+		expect(form.priceModes).toEqual(['by_type', 'total']);
+		expect(form.childShares).toEqual(['hotels']);
+		expect(form.infantShares).toEqual([]);
 
 		// Makkah hotel slot with two room types preserved.
 		const makkah = form.hotels.find((h) => h.city === 'Makkah')!;

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
 	calculateQuotation,
+	normalizePriceModes,
 	perPerson,
+	perPersonByType,
 	perPersonDivisor,
 	personsInRooms,
 	roomsFor,
@@ -346,5 +348,94 @@ describe('quotation calculator', () => {
 		});
 		expect(r.totalSellPkr).toBe(0);
 		expect(r.lines).toHaveLength(0);
+	});
+});
+
+describe('price modes', () => {
+	it('normalizes ticked modes into display order and never returns none', () => {
+		expect(normalizePriceModes(['total', 'by_type'])).toEqual(['by_type', 'total']);
+		expect(normalizePriceModes(['nonsense'])).toEqual(['per_head']);
+		expect(normalizePriceModes(null)).toEqual(['per_head']);
+		expect(normalizePriceModes([])).toEqual(['per_head']);
+	});
+});
+
+describe('perPersonByType (advanced per-person)', () => {
+	// 2 adults + 1 child, ROE 75. Hotels 2,000 + 1,200 SAR, transfer 350 SAR,
+	// visa 500 SAR each, tickets 180k adult / 140k child.
+	const family: QuotationInput = {
+		roe: 75,
+		pax: { adults: 2, children: 1, infants: 0 },
+		hotels: [
+			{ city: 'Makkah', name: 'A', nights: 5, rooms: [{ label: 'Double', occupancy: 2, qty: 1, costSar: 0, sellSar: 400 }] },
+			{ city: 'Madinah', name: 'B', nights: 4, rooms: [{ label: 'Double', occupancy: 2, qty: 1, costSar: 0, sellSar: 300 }] }
+		],
+		transfers: [{ vehicleType: '7-seater', route: 'Airport → Makkah', costSar: 0, sellSar: 350, vehicles: 1 }],
+		visa: { visaType: 'Umrah', costSar: 0, sellSar: 500 },
+		tickets: {
+			airlineName: 'Saudia',
+			adultCost: 0,
+			adultSell: 180000,
+			childCost: 0,
+			childSell: 140000,
+			infantCost: 0,
+			infantSell: 0
+		}
+	};
+	const r = calculateQuotation(family);
+
+	it('charges shared costs to adults only by default; children pay visa + own ticket', () => {
+		expect(r.totalSellPkr).toBe(878750);
+		const s = perPersonByType(r, family.pax, { roe: 75 }, { child: [], infant: [] });
+		expect(s.buckets.hotels).toBe(240000);
+		expect(s.buckets.transfers).toBe(26250);
+		expect(s.buckets.visa).toBe(112500);
+		expect(s.adult).toBe(133125 + 37500 + 180000); // 350,625
+		expect(s.child).toBe(37500 + 140000); // 177,500
+		expect(s.infant).toBeNull();
+		expect(s.adult! * 2 + s.child!).toBe(r.totalSellPkr);
+	});
+
+	it('a child ticked to share hotels pays an equal hotel share', () => {
+		const s = perPersonByType(r, family.pax, { roe: 75 }, { child: ['hotels'], infant: [] });
+		// hotels 240,000 ÷ 3 = 80,000 each; transfers 26,250 ÷ 2 adults
+		expect(s.child).toBe(80000 + 37500 + 140000);
+		expect(s.adult).toBe(80000 + 13125 + 37500 + 180000);
+		expect(s.adult! * 2 + s.child!).toBe(r.totalSellPkr);
+	});
+
+	it('infants pay visa (adult rate) and their own fare; other services split like hotels', () => {
+		const input: QuotationInput = {
+			...family,
+			pax: { adults: 2, children: 0, infants: 1 },
+			tickets: { ...family.tickets!, infantSell: 30000 },
+			otherServices: [{ label: 'Insurance', costSar: 0, sellSar: 6000, qty: 1 }]
+		};
+		const res = calculateQuotation(input);
+		const s = perPersonByType(res, input.pax, { roe: 75 }, { child: [], infant: ['other'] });
+		expect(s.infant).toBe(37500 + 30000 + 2000);
+		expect(s.adult! * 2 + s.infant!).toBe(res.totalSellPkr);
+	});
+
+	it('with no adults, shared costs fall back to everyone so nothing is lost', () => {
+		const pax = { adults: 0, children: 2, infants: 0 };
+		const res = calculateQuotation({ ...family, pax });
+		const s = perPersonByType(res, pax, { roe: 75 }, { child: [], infant: [] });
+		expect(s.adult).toBeNull();
+		expect(s.child! * 2).toBe(res.totalSellPkr);
+	});
+
+	it('converts USD hotels at the USD rate and stays within a paisa per head', () => {
+		const pax = { adults: 3, children: 0, infants: 0 };
+		const input: QuotationInput = {
+			...family,
+			usd: 280,
+			pax,
+			hotels: [{ ...family.hotels[0]!, currency: 'USD', rooms: [{ label: 'Triple', occupancy: 3, qty: 1, costSar: 0, sellSar: 101 }] }]
+		};
+		const res = calculateQuotation(input);
+		const s = perPersonByType(res, pax, { roe: 75, usd: 280 }, { child: [], infant: [] });
+		expect(s.buckets.hotels).toBe(101 * 5 * 280);
+		expect(Math.abs(s.adult! * 3 - res.totalSellPkr)).toBeLessThanOrEqual(0.03);
 	});
 });

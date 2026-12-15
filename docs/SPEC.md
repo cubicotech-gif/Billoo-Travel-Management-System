@@ -112,10 +112,17 @@ Reads from **Daily Rates**.
   Package total (PKR) = SAR subtotal × ROE + tickets (PKR)
   Profit (PKR)        = total sell − total cost   (same formula on cost prices)
   ```
-- **Per-person:** *Simple* = total ÷ (adults + children [+ infants]). *Advanced*
-  = shared costs (hotels, transfers) ÷ adults, while children are charged only
-  for the items they actually use (visa, tickets) at their own rates — an
-  editable breakdown picks which buckets children share.
+- **How the price is shown (tick any combination, saved per quotation in
+  `quotations.price_modes`, default *Per head*):**
+  - *Per head* = total ÷ (adults + children [+ infants]) — one all-in rate.
+  - *Per person by type* = separate adult / child / infant prices
+    (`perPersonByType`): shared costs (hotels incl. breakfast, transfers, other
+    services) ÷ adults plus any children / infants ticked as sharing that bucket;
+    visa per head (infant = adult rate); tickets at each type's own fares. If
+    nobody would share a bucket it is split over everyone. Saved in
+    `quotations.pp_split` with the share ticks.
+  - *Total only* = one figure for the whole package, with the headcount.
+  The WhatsApp text and the client proposal show exactly the ticked figures.
 - **Output:** auto total → WhatsApp template (copy-paste) → save to passenger
   history. "Add another quotation" → alternatives, each saved. Edit/delete per
   quotation (drafts: hard delete; sent: edit = new version, delete = archive).

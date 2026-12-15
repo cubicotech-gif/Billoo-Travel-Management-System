@@ -1892,3 +1892,15 @@ CREATE INDEX IF NOT EXISTS idx_hajj_traveller_extras_traveller
 DROP TRIGGER IF EXISTS update_hajj_traveller_extras_updated_at ON public.hajj_traveller_extras;
 CREATE TRIGGER update_hajj_traveller_extras_updated_at BEFORE UPDATE ON public.hajj_traveller_extras
 	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- Quotation price display (total / per head / by type) — 20260643
+ALTER TABLE public.quotations
+	ADD COLUMN IF NOT EXISTS price_modes TEXT[] NOT NULL DEFAULT '{per_head}',
+	ADD COLUMN IF NOT EXISTS pp_split JSONB;
+
+ALTER TABLE public.quotations DROP CONSTRAINT IF EXISTS quotations_price_modes_check;
+ALTER TABLE public.quotations ADD CONSTRAINT quotations_price_modes_check
+	CHECK (
+		cardinality(price_modes) > 0
+		AND price_modes <@ ARRAY['total', 'per_head', 'by_type']::TEXT[]
+	);
