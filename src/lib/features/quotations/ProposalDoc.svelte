@@ -6,6 +6,7 @@
 	import { getQuery } from '$features/queries/api';
 	import type { Query } from '$features/queries/types';
 	import { listQuotations } from './api';
+	import { savedPriceRows } from './price-display';
 	import type { Quotation } from './types';
 
 	let { queryId }: { queryId: string } = $props();
@@ -50,7 +51,9 @@
 		];
 		tiers.forEach((t, i) => {
 			lines.push(
-				`${i + 1}) ${t.label ?? `Option ${t.version}`} — PKR ${Math.round(Number(t.per_person_pkr)).toLocaleString('en-US')}/pp`
+				`${i + 1}) ${t.label ?? `Option ${t.version}`} — ${savedPriceRows(t)
+					.map((r) => `PKR ${Math.round(r.amount).toLocaleString('en-US')}${r.short}`)
+					.join(' · ')}`
 			);
 		});
 		lines.push('');
@@ -116,9 +119,14 @@
 				{#each tiers as t (t.id)}
 					<div class="break-avoid flex min-w-[200px] flex-1 flex-col rounded-xl border border-slate-200 p-4 {t.status === 'accepted' ? 'ring-2 ring-green-400' : ''}">
 						<div class="text-sm font-semibold text-slate-700">{t.label ?? `Option ${t.version}`}</div>
-						<div class="mt-2 text-2xl font-bold text-slate-800">{formatAmount(Number(t.per_person_pkr), 'PKR')}</div>
-						<div class="text-xs text-slate-400">per person</div>
-						<div class="mt-1 text-sm text-slate-600">Total {formatAmount(Number(t.total_sell_pkr), 'PKR')}</div>
+						{#each savedPriceRows(t) as r, ri (r.label)}
+							{#if ri === 0}
+								<div class="mt-2 text-2xl font-bold text-slate-800">{formatAmount(r.amount, 'PKR')}</div>
+								<div class="text-xs text-slate-400">{r.label}</div>
+							{:else}
+								<div class="mt-1 text-sm text-slate-600">{formatAmount(r.amount, 'PKR')} <span class="text-xs text-slate-400">{r.label}</span></div>
+							{/if}
+						{/each}
 
 						{#if t.inclusions?.length}
 							<ul class="mt-3 space-y-1 text-xs">

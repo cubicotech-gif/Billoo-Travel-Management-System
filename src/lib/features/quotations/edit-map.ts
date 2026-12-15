@@ -1,5 +1,12 @@
 import type { ObsRoomType } from '$lib/database.types';
 import type { Quotation, QuotationLine } from './types';
+import {
+	DEFAULT_PRICE_MODES,
+	SHARE_BUCKETS,
+	normalizePriceModes,
+	type PriceMode,
+	type ShareBucket
+} from './calculator';
 
 // Form model for the quote builder, shared with the edit-mapping below so a
 // saved quotation can be reopened. Kept in sync with QuoteBuilder.svelte.
@@ -199,6 +206,11 @@ export interface BuilderForm {
 	children: number;
 	infants: number;
 	ppIncludeInfants: boolean;
+	/** How the price is shown to the client — any combination. */
+	priceModes: PriceMode[];
+	/** By-type pricing: shared costs children / infants pay a share of. */
+	childShares: ShareBucket[];
+	infantShares: ShareBucket[];
 	label: string;
 	validUntil: string;
 	inclusions: string;
@@ -227,6 +239,9 @@ export function blankForm(): BuilderForm {
 		children: 0,
 		infants: 0,
 		ppIncludeInfants: false,
+		priceModes: [...DEFAULT_PRICE_MODES],
+		childShares: [],
+		infantShares: [],
 		label: '',
 		validUntil: '',
 		inclusions: '',
@@ -253,6 +268,10 @@ function pick(value: string, list: string[]): { choice: string; custom: string }
 		: { choice: 'Custom', custom: value };
 }
 
+function shareList(v: readonly string[] | null | undefined): ShareBucket[] {
+	return SHARE_BUCKETS.filter((b) => (v ?? []).includes(b));
+}
+
 /** Reverse-map a saved quotation (+ its lines) into the builder form. */
 export function quotationToForm(q: Quotation, lines: QuotationLine[]): BuilderForm {
 	const form = blankForm();
@@ -262,6 +281,9 @@ export function quotationToForm(q: Quotation, lines: QuotationLine[]): BuilderFo
 	form.children = q.children;
 	form.infants = q.infants;
 	form.ppIncludeInfants = q.pp_include_infants;
+	form.priceModes = normalizePriceModes(q.price_modes);
+	form.childShares = shareList(q.pp_split?.child_shares);
+	form.infantShares = shareList(q.pp_split?.infant_shares);
 	form.label = q.label ?? '';
 	form.validUntil = q.valid_until ?? '';
 	form.inclusions = (q.inclusions ?? []).join('\n');

@@ -30,10 +30,16 @@
 	import HotelSearchSelect from '$features/hotels/HotelSearchSelect.svelte';
 	import {
 		calculateQuotation,
+		normalizePriceModes,
 		perPerson,
+		perPersonByType,
 		perPersonDivisor,
 		personsInRooms,
-		type QuotationInput
+		PRICE_MODES,
+		SHARE_BUCKETS,
+		type PriceMode,
+		type QuotationInput,
+		type ShareBucket
 	} from './calculator';
 	import { renderStructured, type WhatsAppData, type WhatsAppHotel } from './whatsapp';
 	import { addDays, toISO } from './dates';
@@ -529,6 +535,43 @@
 	// passengers. One all-in rate for everyone — no adult/child split.
 	const pp = $derived(perPerson(result.totalSellPkr, divisor));
 
+	// How the price is shown to the client — staff tick any combination.
+	const priceModes = $derived(normalizePriceModes(form.priceModes));
+	const PRICE_MODE_LABEL: Record<PriceMode, string> = {
+		per_head: 'Per head',
+		by_type: 'Per person by type',
+		total: 'Total only'
+	};
+	const PRICE_MODE_HINT: Record<PriceMode, string> = {
+		per_head: 'whole package ÷ heads, one rate for everyone',
+		by_type: 'separate adult / child / infant prices',
+		total: 'one figure for the whole package'
+	};
+	function toggleMode(m: PriceMode, on: boolean) {
+		const next = on ? [...form.priceModes, m] : form.priceModes.filter((x) => x !== m);
+		// At least one way of showing the price must stay ticked.
+		if (next.length) form.priceModes = normalizePriceModes(next);
+	}
+	const BUCKET_LABEL: Record<ShareBucket, string> = {
+		hotels: 'Hotels',
+		transfers: 'Transfers',
+		other: 'Other services'
+	};
+	function toggleShare(who: 'childShares' | 'infantShares', b: ShareBucket, on: boolean) {
+		const cur = form[who];
+		form[who] = SHARE_BUCKETS.filter((x) => (x === b ? on : cur.includes(x)));
+	}
+	// Advanced per-person: shared costs on adults (plus any ticked children /
+	// infants); visa per head; tickets at each type's own fares.
+	const split = $derived(
+		perPersonByType(
+			result,
+			{ adults: num(form.adults), children: num(form.children), infants: num(form.infants) },
+			{ roe: num(form.roeValue), usd: num(form.usdValue) },
+			{ child: form.childShares, infant: form.infantShares }
+		)
+	);
+
 	// When a passenger type is split into fare tiers, the tier counts must total
 	// that type's passenger count. Blocks save (and disables the save buttons).
 	const fareTierError = $derived.by((): string | null => {
@@ -565,6 +608,10 @@
 			totalNights: itineraryNights,
 			packageType: q?.package_type ?? 'Umrah',
 			perPersonPkr: pp,
+			priceModes,
+			totalPkr: result.totalSellPkr,
+			pax: { adults: num(form.adults), children: num(form.children), infants: num(form.infants) },
+			byType: split,
 			label: form.label || null,
 			hotels: form.hotels.map(hotelWa).filter((h): h is WhatsAppHotel => h !== null),
 			visaType: form.visas.length
@@ -703,6 +750,14 @@
 			label: form.label || null,
 			perPersonPkr: pp,
 			ppIncludeInfants: form.ppIncludeInfants,
+			priceModes,
+			ppSplit: {
+				child_shares: form.childShares,
+				infant_shares: form.infantShares,
+				adult: split.adult,
+				child: split.child,
+				infant: split.infant
+			},
 			validUntil: form.validUntil || null,
 			inclusions: splitLines(form.inclusions),
 			exclusions: splitLines(form.exclusions)
@@ -1282,15 +1337,72 @@
 					<div class="flex justify-between"><span class="text-slate-500">Other services (PKR)</span><span>{formatAmount(result.otherSellPkr, 'PKR')}</span></div>
 				{/if}
 				<div class="flex justify-between font-semibold text-slate-800"><span>Total (PKR)</span><span>{formatAmount(result.totalSellPkr, 'PKR')}</span></div>
-				<div class="flex justify-between font-medium text-brand-700"><span>Per person <span class="text-xs font-normal text-slate-400">(all-in ÷ {divisor})</span></span><span>{formatAmount(pp, 'PKR')}</span></div>
+				{#if priceModes.includes('per_head')}
+					<div class="flex justify-between font-medium text-brand-700"><span>Per head <span class="text-xs font-normal text-slate-400">(all-in ÷ {divisor})</span></span><span>{formatAmount(pp, 'PKR')}</span></div>
+				{/if}
+				{#if priceModes.includes('by_type')}
+					{#if split.adult !== null}
+						<div class="flex justify-between font-medium text-brand-700"><span>Per adult <span class="text-xs font-normal text-slate-400">×{num(form.adults)}</span></span><span>{formatAmount(split.adult, 'PKR')}</span></div>
+					{/if}
+					{#if split.child !== null}
+						<div class="flex justify-between font-medium text-brand-700"><span>Per child <span class="text-xs font-normal text-slate-400">×{num(form.children)}</span></span><span>{formatAmount(split.child, 'PKR')}</span></div>
+					{/if}
+					{#if split.infant !== null}
+						<div class="flex justify-between font-medium text-brand-700"><span>Per infant <span class="text-xs font-normal text-slate-400">×{num(form.infants)}</span></span><span>{formatAmount(split.infant, 'PKR')}</span></div>
+					{/if}
+				{/if}
 				<div class="flex justify-between text-green-600"><span>Profit</span><span>{formatAmount(result.profitPkr, 'PKR')}</span></div>
 			</div>
 
-			<div class="mt-3 border-t border-slate-100 pt-3">
-				<label class="flex items-center gap-2 text-xs text-slate-500">
-					<input type="checkbox" bind:checked={form.ppIncludeInfants} class="rounded border-slate-300" />
-					Count infants in per-person (÷ {divisor})
-				</label>
+			<div class="mt-3 space-y-2 border-t border-slate-100 pt-3">
+				<div class="text-xs font-medium text-slate-600">Show the client</div>
+				{#each PRICE_MODES as m (m)}
+					<label class="flex items-start gap-2 text-xs text-slate-600">
+						<input
+							type="checkbox"
+							class="mt-0.5 rounded border-slate-300"
+							checked={priceModes.includes(m)}
+							disabled={priceModes.length === 1 && priceModes.includes(m)}
+							onchange={(e) => toggleMode(m, e.currentTarget.checked)}
+						/>
+						<span>{PRICE_MODE_LABEL[m]} <span class="text-slate-400">— {PRICE_MODE_HINT[m]}</span></span>
+					</label>
+				{/each}
+
+				{#if priceModes.includes('per_head')}
+					<label class="ml-5 flex items-center gap-2 text-xs text-slate-500">
+						<input type="checkbox" bind:checked={form.ppIncludeInfants} class="rounded border-slate-300" />
+						Count infants in per head (÷ {divisor})
+					</label>
+				{/if}
+
+				{#if priceModes.includes('by_type') && (num(form.children) > 0 || num(form.infants) > 0)}
+					<div class="ml-5 space-y-1.5 rounded-lg bg-slate-50 p-2 text-xs text-slate-500">
+						<p>Adults share hotels, transfers and other services. Everyone pays their own visa and ticket. Tick the shared costs children / infants also pay a share of:</p>
+						{#each [{ key: 'childShares', label: 'Children', count: num(form.children) }, { key: 'infantShares', label: 'Infants', count: num(form.infants) }] as const as who (who.key)}
+							{#if who.count > 0}
+								<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+									<span class="w-16 font-medium text-slate-600">{who.label}</span>
+									{#each SHARE_BUCKETS as b (b)}
+										<label class="flex items-center gap-1">
+											<input
+												type="checkbox"
+												class="rounded border-slate-300"
+												checked={form[who.key].includes(b)}
+												onchange={(e) => toggleShare(who.key, b, e.currentTarget.checked)}
+											/>
+											{BUCKET_LABEL[b]}
+										</label>
+									{/each}
+								</div>
+							{/if}
+						{/each}
+					</div>
+				{/if}
+
+				{#if !priceModes.includes('total')}
+					<p class="text-[11px] text-slate-400">The total above is for staff; the client sees only the ticked prices.</p>
+				{/if}
 			</div>
 		</Card>
 

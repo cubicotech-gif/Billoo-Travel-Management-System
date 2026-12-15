@@ -527,3 +527,148 @@ export function calculateQuotation(input: QuotationInput): QuotationResult {
 		profitPkr: toNumber(profitPkr)
 	};
 }
+
+// ---------------------------------------------------------------------------
+// How the price is shown to the client. Staff tick any combination:
+//   total    — one figure for the whole package
+//   per_head — the whole package ÷ heads (one all-in rate for everyone)
+//   by_type  — separate adult / child / infant prices (see perPersonByType)
+// ---------------------------------------------------------------------------
+
+export type PriceMode = 'total' | 'per_head' | 'by_type';
+export const PRICE_MODES: PriceMode[] = ['per_head', 'by_type', 'total'];
+export const DEFAULT_PRICE_MODES: PriceMode[] = ['per_head'];
+
+/** Keep only known modes, in display order; never empty (falls back to the default). */
+export function normalizePriceModes(modes: readonly string[] | null | undefined): PriceMode[] {
+	const set = new Set(modes ?? []);
+	const out = PRICE_MODES.filter((m) => set.has(m));
+	return out.length ? out : [...DEFAULT_PRICE_MODES];
+}
+
+/** A shared cost that children / infants may or may not be charged a share of. */
+export type ShareBucket = 'hotels' | 'transfers' | 'other';
+export const SHARE_BUCKETS: ShareBucket[] = ['hotels', 'transfers', 'other'];
+
+/** Which shared buckets children and infants pay a share of (adults pay all). */
+export interface SplitShares {
+	child: ShareBucket[];
+	infant: ShareBucket[];
+}
+
+export interface TypeSplit {
+	/** Price per adult / child / infant in PKR; null when there is nobody of that type. */
+	adult: number | null;
+	child: number | null;
+	infant: number | null;
+	/** The PKR buckets the split was built from (staff breakdown). */
+	buckets: Record<ShareBucket, number> & {
+		visa: number;
+		tickets: { adult: number; child: number; infant: number };
+	};
+}
+
+/**
+ * Advanced per-person pricing: a separate price per passenger type.
+ *
+ *  * Shared costs (hotels incl. breakfast, transfers, other services) are split
+ *    over the adults plus whichever children / infants are ticked as sharing
+ *    that bucket. If nobody would share a bucket (no adults, nobody ticked) it
+ *    is split over everyone so the money is never lost.
+ *  * Visa is per person, the same for every type (infant = adult rate).
+ *  * Tickets are per type, at that type's own fares (tiers averaged).
+ *
+ * The buckets add up exactly to `result.totalSellPkr`; the per-type prices are
+ * rounded to the paisa, so price × count can differ from the total by a few paisa.
+ */
+export function perPersonByType(
+	result: QuotationResult,
+	pax: PaxCounts,
+	rates: { roe: number; usd?: number | null },
+	shares: SplitShares
+): TypeSplit {
+	const toPkr = (amount: number, cur: LineCurrency): Money =>
+		cur === 'PKR'
+			? money(amount, 'PKR')
+			: convertToPkr(money(amount, cur), cur === 'USD' ? (rates.usd ?? 0) : rates.roe);
+
+	// Hotels (rooms + breakfast) in PKR — summed per currency, converted once,
+	// the same way calculateQuotation converts its land buckets.
+	const hotelByCur: Record<LineCurrency, Money[]> = { SAR: [], USD: [], PKR: [] };
+	const ticketByType = { adult: [] as Money[], child: [] as Money[], infant: [] as Money[] };
+	for (const l of result.lines) {
+		if (l.line_type === 'hotel') hotelByCur[l.currency].push(money(l.lineSell, l.currency));
+		else if (l.line_type === 'ticket') {
+			const t = l.meta.pax_type;
+			if (t === 'adult' || t === 'child' || t === 'infant')
+				ticketByType[t].push(money(l.lineSell, 'PKR'));
+		}
+	}
+	const hotels = sum(
+		(['SAR', 'USD', 'PKR'] as LineCurrency[]).map((c) =>
+			toPkr(toNumber(sum(hotelByCur[c], c)), c)
+		),
+		'PKR'
+	);
+	const tickets = {
+		adult: sum(ticketByType.adult, 'PKR'),
+		child: sum(ticketByType.child, 'PKR'),
+		infant: sum(ticketByType.infant, 'PKR')
+	};
+	const visa = money(result.visaSellPkr, 'PKR');
+	const other = money(result.otherSellPkr, 'PKR');
+	// Transfers = whatever land is left once hotels are taken out, so the buckets
+	// reconcile exactly to the grand total.
+	const land = subtract(
+		subtract(subtract(money(result.totalSellPkr, 'PKR'), visa), other),
+		add(add(tickets.adult, tickets.child), tickets.infant)
+	);
+	const transfers = subtract(land, hotels);
+	const shared: Record<ShareBucket, Money> = { hotels, transfers, other };
+
+	const everyone = totalPersons(pax);
+	const per = (m: Money, n: number): Money => (n > 0 ? multiply(m, 1 / n) : money(0, 'PKR'));
+
+	// Each shared bucket's per-sharer amount, and who shares it.
+	const sharePer: Record<ShareBucket, { amount: Money; child: boolean; infant: boolean }> =
+		{} as Record<ShareBucket, { amount: Money; child: boolean; infant: boolean }>;
+	for (const b of SHARE_BUCKETS) {
+		let child = shares.child.includes(b);
+		let infant = shares.infant.includes(b);
+		let n = pax.adults + (child ? pax.children : 0) + (infant ? pax.infants : 0);
+		if (n <= 0) {
+			child = true;
+			infant = true;
+			n = everyone;
+		}
+		sharePer[b] = { amount: per(shared[b], n), child, infant };
+	}
+
+	const visaHead = per(visa, everyone);
+	const priceFor = (type: 'adult' | 'child' | 'infant', count: number): number | null => {
+		if (count <= 0) return null;
+		let m = add(visaHead, per(tickets[type], count));
+		for (const b of SHARE_BUCKETS) {
+			const s = sharePer[b];
+			if (type === 'adult' || (type === 'child' ? s.child : s.infant)) m = add(m, s.amount);
+		}
+		return toNumber(m);
+	};
+
+	return {
+		adult: priceFor('adult', pax.adults),
+		child: priceFor('child', pax.children),
+		infant: priceFor('infant', pax.infants),
+		buckets: {
+			hotels: toNumber(hotels),
+			transfers: toNumber(transfers),
+			other: toNumber(other),
+			visa: toNumber(visa),
+			tickets: {
+				adult: toNumber(tickets.adult),
+				child: toNumber(tickets.child),
+				infant: toNumber(tickets.infant)
+			}
+		}
+	};
+}

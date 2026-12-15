@@ -87,6 +87,16 @@ export type HajjAddonKind =
 	| 'per_night_by_room'
 	| 'pooled_vehicle';
 
+/** quotations.pp_split — the by-type (adult / child / infant) per-person prices. */
+export interface QuotePpSplit {
+	/** Shared costs ('hotels' | 'transfers' | 'other') children / infants pay a share of. */
+	child_shares: string[];
+	infant_shares: string[];
+	adult: number | null;
+	child: number | null;
+	infant: number | null;
+}
+
 export interface CityBlock {
 	city: string;
 	arrival_date: string | null;
@@ -621,6 +631,8 @@ export interface Database {
 					profit_pkr: number;
 					per_person_pkr: number;
 					pp_include_infants: boolean;
+					price_modes: string[];
+					pp_split: QuotePpSplit | null;
 					label: string | null;
 					valid_until: string | null;
 					inclusions: string[];
@@ -649,6 +661,8 @@ export interface Database {
 					profit_pkr?: number;
 					per_person_pkr?: number;
 					pp_include_infants?: boolean;
+					price_modes?: string[];
+					pp_split?: QuotePpSplit | null;
 					label?: string | null;
 					valid_until?: string | null;
 					inclusions?: string[];

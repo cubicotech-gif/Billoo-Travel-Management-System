@@ -4,6 +4,7 @@ import { updateQuery } from '$features/queries/api';
 import { logActivity } from '$features/queries/activity';
 import type { PaxCounts, QuotationResult } from './calculator';
 import type { Quotation, QuotationLine } from './types';
+import type { QuotePpSplit } from '$lib/database.types';
 
 function unwrap<T>(result: { data: T | null; error: { message: string } | null }): T {
 	if (result.error) throw new Error(result.error.message);
@@ -74,6 +75,9 @@ export interface SaveQuotationArgs {
 	label?: string | null;
 	perPersonPkr?: number;
 	ppIncludeInfants?: boolean;
+	/** How the price is shown to the client (total / per_head / by_type). */
+	priceModes?: string[];
+	ppSplit?: QuotePpSplit | null;
 	validUntil?: string | null;
 	inclusions?: string[];
 	exclusions?: string[];
@@ -102,6 +106,8 @@ export async function createQuotation(args: SaveQuotationArgs): Promise<Quotatio
 				profit_pkr: args.result.profitPkr,
 				per_person_pkr: args.perPersonPkr ?? 0,
 				pp_include_infants: args.ppIncludeInfants ?? false,
+				price_modes: args.priceModes ?? ['per_head'],
+				pp_split: args.ppSplit ?? null,
 				label: args.label ?? null,
 				valid_until: args.validUntil ?? null,
 				inclusions: args.inclusions ?? [],
@@ -166,6 +172,8 @@ export async function updateQuotationFull(id: string, args: SaveQuotationArgs): 
 				profit_pkr: args.result.profitPkr,
 				per_person_pkr: args.perPersonPkr ?? 0,
 				pp_include_infants: args.ppIncludeInfants ?? false,
+				price_modes: args.priceModes ?? ['per_head'],
+				pp_split: args.ppSplit ?? null,
 				label: args.label ?? null,
 				valid_until: args.validUntil ?? null,
 				inclusions: args.inclusions ?? [],
@@ -262,6 +270,8 @@ export async function cloneQuotation(
 				profit_pkr: src.profit_pkr,
 				per_person_pkr: src.per_person_pkr,
 				pp_include_infants: src.pp_include_infants,
+				price_modes: src.price_modes,
+				pp_split: src.pp_split,
 				label: src.label,
 				valid_until: src.valid_until,
 				inclusions: src.inclusions,

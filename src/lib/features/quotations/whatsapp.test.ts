@@ -71,3 +71,42 @@ describe('renderStructured (WhatsApp)', () => {
 		expect(out).not.toContain('Air Tickets');
 	});
 });
+
+describe('price modes in the WhatsApp text', () => {
+	const priced: WhatsAppData = {
+		...base,
+		totalPkr: 878750,
+		pax: { adults: 2, children: 1, infants: 0 },
+		byType: { adult: 350625, child: 177500, infant: null }
+	};
+
+	it('defaults to the per-head line only', () => {
+		const out = renderStructured(priced);
+		expect(out).toContain('💰 PKR 185,000/- Per Person');
+		expect(out).not.toContain('Total Package');
+		expect(out).not.toContain('Adult:');
+	});
+
+	it('shows only the total when that is all that is ticked', () => {
+		const out = renderStructured({ ...priced, priceModes: ['total'] });
+		expect(out).toContain('💰 PKR 878,750/- Total Package (2 Adults, 1 Child)');
+		expect(out).not.toContain('Per Person');
+	});
+
+	it('shows adult / child prices, skipping types with nobody', () => {
+		const out = renderStructured({ ...priced, priceModes: ['by_type'] });
+		expect(out).toContain('👤 Adult: PKR 350,625/-');
+		expect(out).toContain('🧒 Child: PKR 177,500/-');
+		expect(out).not.toContain('Infant:');
+		expect(out).not.toContain('Per Person');
+	});
+
+	it('combines modes in a fixed order: per head, by type, total', () => {
+		const out = renderStructured({ ...priced, priceModes: ['total', 'by_type', 'per_head'] });
+		const iHead = out.indexOf('Per Person');
+		const iType = out.indexOf('Adult:');
+		const iTotal = out.indexOf('Total Package');
+		expect(iHead).toBeLessThan(iType);
+		expect(iType).toBeLessThan(iTotal);
+	});
+});
