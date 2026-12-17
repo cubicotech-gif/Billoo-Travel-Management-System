@@ -104,7 +104,9 @@ Copy `.env.example` → `.env` and set `PUBLIC_SUPABASE_URL` /
   agency's rates); builder transport card (cost + sell, driver name / number, per-leg dates for
   trips). Old transfer rate cards unused.
 - **Settings page (`/settings`):** tabs Transport (vehicles + routes: add / edit / hide / delete),
-  Hotels (master hotel list: add / edit / hide) and Branding. Lists are managed in-app — new
+  Hotels (master hotel list: add / edit / hide), Visa & tickets (visa types + common air routes,
+  in the generic `app_lists` table — migration 20260647; add a new `kind` there for new
+  pick-lists) and Branding. Lists are managed in-app — new
   list types belong here rather than in SQL seeds.
 - **Phase 3:** Realtime notifications + Web Push. (PWA shell is done: `static/manifest.webmanifest`,
   `src/service-worker.ts` caches only the app shell — never Supabase data.)

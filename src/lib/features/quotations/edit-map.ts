@@ -48,17 +48,6 @@ export function roomLabelFromEnum(rt: string | null): string {
 	}
 }
 
-// Common air-ticket routings (incl. multi-city). Chips that fill the route field.
-export const AIRLINE_ROUTES = [
-	'KHI → JED → KHI',
-	'KHI → JED → MED → KHI',
-	'KHI → MED → JED → KHI',
-	'LHE → JED → LHE',
-	'LHE → JED → MED → LHE',
-	'ISB → JED → ISB',
-	'ISB → MED → JED → ISB'
-];
-
 let uidSeq = 0;
 /** Local-only stable id for keying/reordering stay cards. */
 export const uid = (): string => `s${Date.now().toString(36)}_${uidSeq++}`;
@@ -264,6 +253,10 @@ export function isTransferUsed(
 ): boolean {
 	return !!(t.vehicle.trim() || t.route.trim() || Number(t.cost) || Number(t.sell));
 }
+/** A visa line's name: a listed type, or the typed label when "Other". */
+export function visaName(v: Pick<VisaForm, 'type' | 'otherLabel'>): string {
+	return v.type === 'Other' ? v.otherLabel.trim() || 'Other' : v.type.trim() || 'Umrah';
+}
 export const blankVisa = (): VisaForm => ({
 	type: 'Umrah',
 	otherLabel: '',
@@ -439,10 +432,11 @@ export function quotationToForm(q: Quotation, lines: QuotationLine[]): BuilderFo
 				...readBooked(meta)
 			});
 		} else if (l.line_type === 'visa') {
+			// The visa type is a name from Settings → Visa & tickets (or typed).
 			const vt = s(meta, 'visa_type') || 'Umrah';
 			visas.push({
-				type: vt === 'Umrah' ? 'Umrah' : 'Other',
-				otherLabel: vt === 'Umrah' ? '' : vt,
+				type: vt,
+				otherLabel: '',
 				currency: cur(l.currency),
 				vendorId: l.vendor_id ?? '',
 				cost: Number(l.unit_cost),

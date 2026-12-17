@@ -4,11 +4,13 @@
 	import BrandingPanel from '$features/settings/BrandingPanel.svelte';
 	import TransportSettings from '$features/transport/TransportSettings.svelte';
 	import HotelSettings from '$features/hotels/HotelSettings.svelte';
+	import ListSettings from '$features/lists/ListSettings.svelte';
 
 	// One place to manage the app's lists and branding — no SQL needed.
 	const TABS = [
 		{ key: 'transport', label: 'Transport' },
 		{ key: 'hotels', label: 'Hotels' },
+		{ key: 'lists', label: 'Visa & tickets' },
 		{ key: 'branding', label: 'Branding' }
 	] as const;
 	type Tab = (typeof TABS)[number]['key'];
@@ -24,7 +26,7 @@
 <div class="mb-6">
 	<h1 class="text-2xl font-bold text-slate-800">Settings</h1>
 	<p class="text-sm text-slate-500">
-		Manage vehicles, routes, hotels and your branding here. Vendors are on the Vendors page; prices on Service Rates.
+		Manage vehicles, routes, hotels, visa types, air routes and your branding here. Vendors are on the Vendors page; prices on Service Rates.
 	</p>
 </div>
 
@@ -45,6 +47,8 @@
 	<TransportSettings />
 {:else if tab === 'hotels'}
 	<HotelSettings />
+{:else if tab === 'lists'}
+	<ListSettings />
 {:else}
 	<BrandingPanel />
 {/if}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTransferUsed, newTransfer, quotationToForm } from './edit-map';
+import { isTransferUsed, newTransfer, quotationToForm, visaName } from './edit-map';
 import type { Quotation, QuotationLine } from './types';
 
 function line(partial: Partial<QuotationLine>): QuotationLine {
@@ -174,7 +174,8 @@ describe('quotationToForm (edit reopen)', () => {
 			occupancy: 6
 		});
 		expect(form.transfers[0]).toMatchObject({ vehicle: 'Bus', route: 'Makkah → Taif' });
-		expect(form.visas[0]).toMatchObject({ type: 'Other', otherLabel: 'Work' });
+		// A saved visa type reopens as itself; the dropdown lists it even if it isn't in Settings.
+		expect(form.visas[0]).toMatchObject({ type: 'Work', otherLabel: '' });
 	});
 });
 
@@ -183,5 +184,14 @@ describe('isTransferUsed', () => {
 		expect(isTransferUsed(newTransfer())).toBe(false);
 		expect(isTransferUsed({ ...newTransfer(), route: 'Makkah Ziyarat' })).toBe(true);
 		expect(isTransferUsed({ ...newTransfer(), sell: 300 })).toBe(true);
+	});
+});
+
+describe('visaName', () => {
+	it('uses the listed type, or the typed label for Other', () => {
+		expect(visaName({ type: 'Tourist', otherLabel: '' })).toBe('Tourist');
+		expect(visaName({ type: 'Other', otherLabel: ' Work ' })).toBe('Work');
+		expect(visaName({ type: 'Other', otherLabel: '' })).toBe('Other');
+		expect(visaName({ type: '', otherLabel: '' })).toBe('Umrah');
 	});
 });
