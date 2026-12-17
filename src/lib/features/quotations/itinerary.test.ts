@@ -11,7 +11,11 @@ import {
 } from './itinerary';
 import { addDays } from './dates';
 
-const stay = (checkIn = '', checkOut = '', nights = 0): ChainStay => ({ checkIn, checkOut, nights });
+const stay = (checkIn = '', checkOut = '', nights = 0): ChainStay => ({
+	checkIn,
+	checkOut,
+	nights
+});
 
 describe('itinerary chaining', () => {
 	it('chains the next stay check-in to the previous check-out', () => {

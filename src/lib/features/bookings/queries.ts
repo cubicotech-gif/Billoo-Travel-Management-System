@@ -84,8 +84,13 @@ export function useUpdateBookingItem(queryId: string) {
 export function useCreateBookingItem(queryId: string) {
 	const client = useQueryClient();
 	return createMutation({
-		mutationFn: ({ booking, input }: { booking: Booking; input: Omit<NewBookingItem, 'booking_id'> }) =>
-			createBookingItem(booking, input),
+		mutationFn: ({
+			booking,
+			input
+		}: {
+			booking: Booking;
+			input: Omit<NewBookingItem, 'booking_id'>;
+		}) => createBookingItem(booking, input),
 		onSuccess: (_item, vars) => {
 			client.invalidateQueries({ queryKey: itemsKey(vars.booking.id) });
 			client.invalidateQueries({ queryKey: bookingKey(queryId) });
@@ -96,7 +101,8 @@ export function useCreateBookingItem(queryId: string) {
 export function useDeleteBookingItem(queryId: string) {
 	const client = useQueryClient();
 	return createMutation({
-		mutationFn: ({ id, booking }: { id: string; booking: Booking }) => deleteBookingItem(id, booking),
+		mutationFn: ({ id, booking }: { id: string; booking: Booking }) =>
+			deleteBookingItem(id, booking),
 		onSuccess: (_v, vars) => {
 			client.invalidateQueries({ queryKey: itemsKey(vars.booking.id) });
 			client.invalidateQueries({ queryKey: bookingKey(queryId) });
@@ -203,7 +209,15 @@ export function useClearBookingStatusOverride(queryId: string) {
 export function useUpdateBookingDiscount(queryId: string) {
 	const client = useQueryClient();
 	return createMutation({
-		mutationFn: ({ bookingId, discountPkr, note }: { bookingId: string; discountPkr: number; note: string | null }) =>
+		mutationFn: ({
+			bookingId,
+			discountPkr,
+			note
+		}: {
+			bookingId: string;
+			discountPkr: number;
+			note: string | null;
+		}) =>
 			updateBookingDiscount(bookingId, discountPkr, note).then(() =>
 				reconcileBookingLifecycle(queryId)
 			),

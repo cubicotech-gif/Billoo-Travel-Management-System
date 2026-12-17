@@ -92,7 +92,10 @@ describe('hajj proposal snapshots', () => {
 	});
 
 	it('freezes add-on selling prices (sell-at-cost and pooled shares become fixed)', () => {
-		const d = data([traveller('a', { addons: [line('a')] }), traveller('b', { addons: [line('b')] })]);
+		const d = data([
+			traveller('a', { addons: [line('a')] }),
+			traveller('b', { addons: [line('b')] })
+		]);
 		const snap = makeSnapshot(d, null);
 		// 35,000 vehicle split across two sharers
 		expect(snap.travellers.map((t) => t.addons[0]?.sell_price)).toEqual([17500, 17500]);
@@ -102,13 +105,25 @@ describe('hajj proposal snapshots', () => {
 		const d = data([
 			traveller('a', {
 				extras: [
-					{ id: 'x', traveller_id: 'a', label: 'Wheelchair', currency: 'SAR', cost: 200, sell_price: 100, sort_order: 0, created_at: '', updated_at: '' }
+					{
+						id: 'x',
+						traveller_id: 'a',
+						label: 'Wheelchair',
+						currency: 'SAR',
+						cost: 200,
+						sell_price: 100,
+						sort_order: 0,
+						created_at: '',
+						updated_at: ''
+					}
 				]
 			})
 		]);
 		const snap = makeSnapshot(d, null);
 		// sold at cost, never below
-		expect(snap.travellers[0]?.extras).toEqual([{ label: 'Wheelchair', currency: 'SAR', cost: 200, sell_price: 200 }]);
+		expect(snap.travellers[0]?.extras).toEqual([
+			{ label: 'Wheelchair', currency: 'SAR', cost: 200, sell_price: 200 }
+		]);
 		const back = snapshotToTravellers(snap, 'q');
 		expect(back[0]?.extras?.[0]).toMatchObject({ label: 'Wheelchair', sell_price: 200 });
 		expect(buildQuote({ ...d, travellers: back }).pkr.sell).toBe((56000 + 200) * 77);

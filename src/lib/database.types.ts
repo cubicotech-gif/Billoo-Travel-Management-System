@@ -134,7 +134,14 @@ export type DocumentType =
 	| 'receipt'
 	| 'other';
 
-export type ServiceType = 'Flight' | 'Hotel' | 'Visa' | 'Transport' | 'Tour' | 'Insurance' | 'Other';
+export type ServiceType =
+	| 'Flight'
+	| 'Hotel'
+	| 'Visa'
+	| 'Transport'
+	| 'Tour'
+	| 'Insurance'
+	| 'Other';
 
 // Daily rate cards: hotel/transfer/visa are SAR, airline is PKR.
 export type RateItemType = 'hotel' | 'transfer' | 'visa' | 'airline';

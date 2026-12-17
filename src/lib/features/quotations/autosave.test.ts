@@ -62,7 +62,11 @@ describe('rate auto-save decisions', () => {
 	it('keeps room types (occupancy) as separate rates', () => {
 		const existing = [rate({ occupancy: 4 })];
 		// A Double (occupancy 2) for the same hotel is a different bucket → saved.
-		const out = ratesToSave(existing, [snap({ occupancy: 2, cost_price: 120, selling_price: 150 })], asOf);
+		const out = ratesToSave(
+			existing,
+			[snap({ occupancy: 2, cost_price: 120, selling_price: 150 })],
+			asOf
+		);
 		expect(out).toHaveLength(1);
 	});
 

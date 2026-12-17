@@ -39,10 +39,7 @@ describe('attention worklist', () => {
 			doc('query', 'q1', 'ticket'),
 			doc('query', 'q1', 'voucher')
 		]);
-		const items = attentionList(
-			[q({ booking_status: 'Payment Done - Check-in Left' })],
-			allDocs
-		);
+		const items = attentionList([q({ booking_status: 'Payment Done - Check-in Left' })], allDocs);
 		expect(items).toHaveLength(1);
 		expect(items[0]!.needsCheckin).toBe(true);
 		expect(items[0]!.needsPayment).toBe(false);
@@ -58,7 +55,11 @@ describe('attention worklist', () => {
 		const items = attentionList(
 			[
 				q({ id: 'docs', booking_status: 'Payment Done - Check-in Left', travel_date: null }), // checkin
-				q({ id: 'pay', booking_status: 'Payment Pending - Check-in Left', advance_payment_amount: 0 }) // payment
+				q({
+					id: 'pay',
+					booking_status: 'Payment Pending - Check-in Left',
+					advance_payment_amount: 0
+				}) // payment
 			],
 			allButTicket // q1 missing ticket, but ids differ so docs apply per-id; fine for ordering
 		);

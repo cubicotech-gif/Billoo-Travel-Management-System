@@ -116,4 +116,3 @@ export async function applyTransportSave(
 		.upsert(rows, { onConflict: 'vehicle_id,route_id' });
 	if (error) throw new Error(error.message);
 }
-

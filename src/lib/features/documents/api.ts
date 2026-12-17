@@ -36,7 +36,13 @@ export const ALL_DOCUMENT_TYPES: DocumentType[] = [
 
 /** Document types that belong on the passenger's reusable profile (identity /
  *  eligibility), so uploads of these auto-route to the passenger when known. */
-export const PROFILE_BOUND_TYPES: DocumentType[] = ['passport', 'cnic', 'photo', 'vaccination', 'mahram'];
+export const PROFILE_BOUND_TYPES: DocumentType[] = [
+	'passport',
+	'cnic',
+	'photo',
+	'vaccination',
+	'mahram'
+];
 
 /** Document types that carry a meaningful expiry (eligibility-critical). */
 export const EXPIRABLE_TYPES: DocumentType[] = ['passport', 'visa', 'vaccination'];

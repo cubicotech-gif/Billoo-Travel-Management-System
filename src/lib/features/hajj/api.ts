@@ -339,10 +339,7 @@ export async function createProposal(
 	return row;
 }
 
-export async function updateProposal(
-	id: string,
-	patch: HajjProposalUpdate
-): Promise<HajjProposal> {
+export async function updateProposal(id: string, patch: HajjProposalUpdate): Promise<HajjProposal> {
 	return unwrap<HajjProposal>(
 		await supabase.from('hajj_proposals').update(patch).eq('id', id).select().single()
 	);
@@ -424,7 +421,9 @@ export async function acceptProposal(p: HajjProposal): Promise<void> {
 /** Every Hajj traveller with their add-ons, across all queries. */
 export async function listAllTravellers(): Promise<HajjTraveller[]> {
 	const rows = unwrap(
-		await supabase.from('hajj_travellers').select('*, addons:hajj_traveller_addons(*), extras:hajj_traveller_extras(*)')
+		await supabase
+			.from('hajj_travellers')
+			.select('*, addons:hajj_traveller_addons(*), extras:hajj_traveller_extras(*)')
 	);
 	return rows as unknown as HajjTraveller[];
 }

@@ -22,7 +22,10 @@ export function usePassenger(id: string) {
 }
 
 export function usePassengerQueries(id: string) {
-	return createQuery({ queryKey: passengerQueriesKey(id), queryFn: () => listPassengerQueries(id) });
+	return createQuery({
+		queryKey: passengerQueriesKey(id),
+		queryFn: () => listPassengerQueries(id)
+	});
 }
 
 export function useCreatePassenger() {

@@ -16,7 +16,13 @@ export interface PriceRow {
 
 type Priced = Pick<
 	Quotation,
-	'price_modes' | 'pp_split' | 'per_person_pkr' | 'total_sell_pkr' | 'adults' | 'children' | 'infants'
+	| 'price_modes'
+	| 'pp_split'
+	| 'per_person_pkr'
+	| 'total_sell_pkr'
+	| 'adults'
+	| 'children'
+	| 'infants'
 >;
 
 export function savedPriceRows(q: Priced): PriceRow[] {

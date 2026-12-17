@@ -55,9 +55,9 @@ export async function listVendorCharges(vendorId: string): Promise<VendorCharge[
 	if (items.length === 0) return [];
 
 	const bookingIds = [...new Set(items.map((i) => i.booking_id))];
-	const bookings = unwrap<{ id: string; roe: number; usd_rate: number | null; query_id: string | null }[]>(
-		await supabase.from('bookings').select('id, roe, usd_rate, query_id').in('id', bookingIds)
-	);
+	const bookings = unwrap<
+		{ id: string; roe: number; usd_rate: number | null; query_id: string | null }[]
+	>(await supabase.from('bookings').select('id, roe, usd_rate, query_id').in('id', bookingIds));
 	const bookingById = new Map(bookings.map((b) => [b.id, b]));
 
 	const queryIds = [...new Set(bookings.map((b) => b.query_id).filter((x): x is string => !!x))];
@@ -138,7 +138,8 @@ export async function getVendorLedger(vendorId: string): Promise<VendorLedger> {
 	let unattributedPaid = 0;
 	for (const p of payments) {
 		const amt = paymentPkr(p);
-		if (p.booking_item_id) paidByItem.set(p.booking_item_id, addPkr(paidByItem.get(p.booking_item_id) ?? 0, amt));
+		if (p.booking_item_id)
+			paidByItem.set(p.booking_item_id, addPkr(paidByItem.get(p.booking_item_id) ?? 0, amt));
 		else unattributedPaid = addPkr(unattributedPaid, amt);
 	}
 
@@ -165,14 +166,21 @@ export async function listVendorBalances(): Promise<VendorBalance[]> {
 	const vendors = unwrap<Vendor[]>(
 		await supabase.from('vendors').select('*').eq('is_deleted', false)
 	);
-	const items = unwrap<{ vendor_id: string | null; currency: Currency; actual_cost: number; booking_id: string }[]>(
-		await supabase.from('booking_items').select('vendor_id, currency, actual_cost, booking_id').not('vendor_id', 'is', null)
+	const items = unwrap<
+		{ vendor_id: string | null; currency: Currency; actual_cost: number; booking_id: string }[]
+	>(
+		await supabase
+			.from('booking_items')
+			.select('vendor_id, currency, actual_cost, booking_id')
+			.not('vendor_id', 'is', null)
 	);
-	const bookings = unwrap<{ id: string; roe: number; usd_rate: number | null }[]>(await supabase.from('bookings').select('id, roe, usd_rate'));
+	const bookings = unwrap<{ id: string; roe: number; usd_rate: number | null }[]>(
+		await supabase.from('bookings').select('id, roe, usd_rate')
+	);
 	const ratesById = new Map(bookings.map((b) => [b.id, ratesOf(b)]));
-	const payments = unwrap<{ vendor_id: string; amount: number; currency: Currency; rate_to_pkr: number }[]>(
-		await supabase.from('vendor_payments').select('vendor_id, amount, currency, rate_to_pkr')
-	);
+	const payments = unwrap<
+		{ vendor_id: string; amount: number; currency: Currency; rate_to_pkr: number }[]
+	>(await supabase.from('vendor_payments').select('vendor_id, amount, currency, rate_to_pkr'));
 
 	const owedByVendor = new Map<string, number>();
 	for (const i of items) {

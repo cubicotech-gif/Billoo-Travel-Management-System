@@ -29,7 +29,9 @@ const base: QuotationInput = {
 			rooms: [{ label: 'Double', occupancy: 2, qty: 1, costSar: 150, sellSar: 190 }]
 		}
 	],
-	transfers: [{ vehicleType: '7-seater', route: 'Airport → Makkah', costSar: 300, sellSar: 380, vehicles: 1 }],
+	transfers: [
+		{ vehicleType: '7-seater', route: 'Airport → Makkah', costSar: 300, sellSar: 380, vehicles: 1 }
+	],
 	visa: { visaType: 'Umrah', costSar: 180, sellSar: 220 },
 	tickets: {
 		airlineName: 'Saudia',
@@ -133,7 +135,9 @@ describe('quotation calculator', () => {
 		});
 		// rooms: 480 * 5 = 2400; breakfast: 15 * (4 persons * 5 nights) = 300 → 2700 sell.
 		expect(r.sarSell).toBe(2700);
-		expect(personsInRooms([{ label: 'Quad', occupancy: 4, qty: 1, costSar: 0, sellSar: 0 }])).toBe(4);
+		expect(personsInRooms([{ label: 'Quad', occupancy: 4, qty: 1, costSar: 0, sellSar: 0 }])).toBe(
+			4
+		);
 		const bk = r.lines.find((l) => l.meta?.kind === 'breakfast');
 		expect(bk?.lineSell).toBe(300);
 	});
@@ -185,9 +189,9 @@ describe('quotation calculator', () => {
 	it('per person is the whole package (visa included) divided across all passengers', () => {
 		const r = calculateQuotation({ ...base, pax: { adults: 2, children: 1, infants: 0 } });
 		// One all-in rate for everyone: total ÷ (adults + children).
-		expect(perPerson(r.totalSellPkr, perPersonDivisor({ adults: 2, children: 1, infants: 0 }, false))).toBe(
-			r.totalSellPkr / 3
-		);
+		expect(
+			perPerson(r.totalSellPkr, perPersonDivisor({ adults: 2, children: 1, infants: 0 }, false))
+		).toBe(r.totalSellPkr / 3);
 		// The total includes the visa, so the per-person figure does too.
 		expect(r.visaSellPkr).toBeGreaterThan(0);
 	});
@@ -226,9 +230,20 @@ describe('quotation calculator', () => {
 			pax: { adults: 2, children: 0, infants: 0 },
 			hotels: [
 				// SAR stay: 250*1*5 = 1250 SAR
-				{ city: 'Makkah', name: 'Hilton', nights: 5, rooms: [{ label: 'Double', occupancy: 2, qty: 1, costSar: 200, sellSar: 250 }] },
+				{
+					city: 'Makkah',
+					name: 'Hilton',
+					nights: 5,
+					rooms: [{ label: 'Double', occupancy: 2, qty: 1, costSar: 200, sellSar: 250 }]
+				},
 				// USD stay (Umrah Plus, Baku): 100*1*3 = 300 USD
-				{ city: 'Baku', name: 'Fairmont', currency: 'USD', nights: 3, rooms: [{ label: 'Double', occupancy: 2, qty: 1, costSar: 80, sellSar: 100 }] }
+				{
+					city: 'Baku',
+					name: 'Fairmont',
+					currency: 'USD',
+					nights: 3,
+					rooms: [{ label: 'Double', occupancy: 2, qty: 1, costSar: 80, sellSar: 100 }]
+				}
 			],
 			transfers: [],
 			visa: null,
@@ -269,13 +284,41 @@ describe('quotation calculator', () => {
 			usd: 280,
 			pax: { adults: 6, children: 0, infants: 0 },
 			hotels: [
-				{ city: 'Makkah', name: 'A', nights: 4, rooms: [{ label: 'Quad', occupancy: 4, qty: 1, costSar: 400, sellSar: 490 }] },
-				{ city: 'Baku', name: 'B', currency: 'USD', nights: 2, rooms: [{ label: 'Double', occupancy: 2, qty: 1, costSar: 80, sellSar: 100 }] }
+				{
+					city: 'Makkah',
+					name: 'A',
+					nights: 4,
+					rooms: [{ label: 'Quad', occupancy: 4, qty: 1, costSar: 400, sellSar: 490 }]
+				},
+				{
+					city: 'Baku',
+					name: 'B',
+					currency: 'USD',
+					nights: 2,
+					rooms: [{ label: 'Double', occupancy: 2, qty: 1, costSar: 80, sellSar: 100 }]
+				}
 			],
-			transfers: [{ vehicleType: '7-seater', route: 'A → B', currency: 'PKR', costSar: 5000, sellSar: 7000, vehicles: 1 }],
+			transfers: [
+				{
+					vehicleType: '7-seater',
+					route: 'A → B',
+					currency: 'PKR',
+					costSar: 5000,
+					sellSar: 7000,
+					vehicles: 1
+				}
+			],
 			visas: [{ visaType: 'Umrah', costSar: 450, sellSar: 550 }],
 			otherServices: [{ label: 'Polio', currency: 'PKR', costSar: 0, sellSar: 1500, qty: 6 }],
-			tickets: { airlineName: 'X', adultCost: 120000, adultSell: 145000, childCost: 0, childSell: 0, infantCost: 0, infantSell: 0 }
+			tickets: {
+				airlineName: 'X',
+				adultCost: 120000,
+				adultSell: 145000,
+				childCost: 0,
+				childSell: 0,
+				infantCost: 0,
+				infantSell: 0
+			}
 		});
 		// Every line the staff breakdown lists, summed, must equal the grand total.
 		const reconciled =
@@ -331,7 +374,16 @@ describe('quotation calculator', () => {
 			hotels: [],
 			transfers: [],
 			visa: null,
-			tickets: { airlineName: 'Saudia', adultCost: 150000, adultSell: 180000, childCost: 0, childSell: 0, infantCost: 0, infantSell: 0, adultTiers: [] }
+			tickets: {
+				airlineName: 'Saudia',
+				adultCost: 150000,
+				adultSell: 180000,
+				childCost: 0,
+				childSell: 0,
+				infantCost: 0,
+				infantSell: 0,
+				adultTiers: []
+			}
 		});
 		expect(withTiers.ticketsSellPkr).toBe(180000 * 4);
 		expect(withTiers.lines.filter((l) => l.line_type === 'ticket')).toHaveLength(1);
@@ -367,10 +419,22 @@ describe('perPersonByType (advanced per-person)', () => {
 		roe: 75,
 		pax: { adults: 2, children: 1, infants: 0 },
 		hotels: [
-			{ city: 'Makkah', name: 'A', nights: 5, rooms: [{ label: 'Double', occupancy: 2, qty: 1, costSar: 0, sellSar: 400 }] },
-			{ city: 'Madinah', name: 'B', nights: 4, rooms: [{ label: 'Double', occupancy: 2, qty: 1, costSar: 0, sellSar: 300 }] }
+			{
+				city: 'Makkah',
+				name: 'A',
+				nights: 5,
+				rooms: [{ label: 'Double', occupancy: 2, qty: 1, costSar: 0, sellSar: 400 }]
+			},
+			{
+				city: 'Madinah',
+				name: 'B',
+				nights: 4,
+				rooms: [{ label: 'Double', occupancy: 2, qty: 1, costSar: 0, sellSar: 300 }]
+			}
 		],
-		transfers: [{ vehicleType: '7-seater', route: 'Airport → Makkah', costSar: 0, sellSar: 350, vehicles: 1 }],
+		transfers: [
+			{ vehicleType: '7-seater', route: 'Airport → Makkah', costSar: 0, sellSar: 350, vehicles: 1 }
+		],
 		visa: { visaType: 'Umrah', costSar: 0, sellSar: 500 },
 		tickets: {
 			airlineName: 'Saudia',
@@ -431,7 +495,13 @@ describe('perPersonByType (advanced per-person)', () => {
 			...family,
 			usd: 280,
 			pax,
-			hotels: [{ ...family.hotels[0]!, currency: 'USD', rooms: [{ label: 'Triple', occupancy: 3, qty: 1, costSar: 0, sellSar: 101 }] }]
+			hotels: [
+				{
+					...family.hotels[0]!,
+					currency: 'USD',
+					rooms: [{ label: 'Triple', occupancy: 3, qty: 1, costSar: 0, sellSar: 101 }]
+				}
+			]
 		};
 		const res = calculateQuotation(input);
 		const s = perPersonByType(res, pax, { roe: 75, usd: 280 }, { child: [], infant: [] });

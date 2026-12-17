@@ -74,14 +74,14 @@ combined via a daily ROE — see `docs/SPEC.md`.
 
 ## Commands
 
-| | |
-|---|---|
-| `npm run dev` | dev server |
-| `npm run build` | production build (static) |
-| `npm run check` | svelte-check + tsc (must be clean) |
-| `npm run lint` | eslint (must be clean) |
-| `npm test` | vitest unit tests |
-| `npm run format` | prettier |
+|                  |                                    |
+| ---------------- | ---------------------------------- |
+| `npm run dev`    | dev server                         |
+| `npm run build`  | production build (static)          |
+| `npm run check`  | svelte-check + tsc (must be clean) |
+| `npm run lint`   | eslint (must be clean)             |
+| `npm test`       | vitest unit tests                  |
+| `npm run format` | prettier                           |
 
 **Before committing:** `npm run check && npm run lint && npm test` should all pass.
 
@@ -113,4 +113,3 @@ layout renders the app directly, there's no login route, and the DB is opened to
 the `anon` role via `database/dev-open-access.sql`. The auth store still lives at
 `src/lib/stores/auth.svelte.ts`. Re-enable in Phase 4 by restoring the layout
 guard + a login route and running the REVERT block in `dev-open-access.sql`.
-

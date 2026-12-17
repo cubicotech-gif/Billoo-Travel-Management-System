@@ -30,7 +30,8 @@ export interface ObsContext {
 }
 
 const MEAL_PLANS: MealPlan[] = ['RO', 'BB', 'HB', 'FB'];
-const asMealPlan = (m: string): MealPlan => (MEAL_PLANS.includes(m as MealPlan) ? (m as MealPlan) : 'RO');
+const asMealPlan = (m: string): MealPlan =>
+	MEAL_PLANS.includes(m as MealPlan) ? (m as MealPlan) : 'RO';
 
 /**
  * Build workshop-capture observations from the builder's stays. Only complete
@@ -98,7 +99,8 @@ const obsKey = (o: RateObservation) =>
 	`${o.hotel_id}|${o.vendor_id ?? ''}|${o.room_type ?? ''}|${o.occupancy ?? ''}|${o.meal_plan}`;
 
 // Inclusive overlap on ISO yyyy-mm-dd (lexical compare is chronological).
-const overlaps = (aIn: string, aOut: string, bIn: string, bOut: string) => aIn <= bOut && bIn <= aOut;
+const overlaps = (aIn: string, aOut: string, bIn: string, bOut: string) =>
+	aIn <= bOut && bIn <= aOut;
 const minDate = (a: string, b: string) => (a <= b ? a : b);
 const maxDate = (a: string, b: string) => (a >= b ? a : b);
 

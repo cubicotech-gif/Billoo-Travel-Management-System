@@ -1,11 +1,13 @@
 <script lang="ts">
-	import { ChevronDown, ChevronUp, Trash2, AlertTriangle } from 'lucide-svelte';
+	import { untrack } from 'svelte';
+	import { ChevronDown, ChevronUp, Trash2, AlertTriangle, CalendarClock } from 'lucide-svelte';
 	import { Input, Select } from '$ui';
 	import { formatAmount } from '$lib/money';
 	import VendorPicker from '$features/vendors/VendorPicker.svelte';
 	import { rateAgeDays, isRateValid } from '$features/rates/validity';
 	import { findByName, groupRoutes, guessCategory, hasSellingPrice, rateFor, routeStops, sortedVehicles } from '$features/transport/catalogue';
 	import type { TransportCatalogue } from '$features/transport/types';
+	import { legDatesFromStays, sameLegs, syncLegs, type LegStay } from '$features/transport/legs';
 	import type { TransferForm } from './edit-map';
 
 	// One transport line in the quote builder: pick the vehicle, then the route
@@ -15,11 +17,29 @@
 	interface Props {
 		transfer: TransferForm;
 		catalogue: TransportCatalogue;
+		/** The quote's hotel stays, in order — used to date each leg of a trip. */
+		stays?: LegStay[];
 		/** Booking stage: driver + reference are shown up front. */
 		booking?: boolean;
 		onRemove: () => void;
 	}
-	let { transfer = $bindable(), catalogue, booking = false, onRemove }: Props = $props();
+	let { transfer = $bindable(), catalogue, stays = [], booking = false, onRemove }: Props = $props();
+
+	// Complete trip / multi-stop route: keep one leg per drive in step with the
+	// route. New legs get their dates from the hotel stays; legs that didn't
+	// change keep what staff entered.
+	$effect(() => {
+		const route = transfer.route;
+		untrack(() => {
+			const next = syncLegs(route, transfer.legs ?? [], stays);
+			if (!sameLegs(next, transfer.legs ?? [])) transfer.legs = next;
+		});
+	});
+	function fillLegDates() {
+		const dates = legDatesFromStays(transfer.route, stays);
+		transfer.legs = transfer.legs.map((l, i) => ({ ...l, date: dates[i] || l.date }));
+	}
+	const hasStayDates = $derived(stays.some((s) => s.checkIn || s.checkOut));
 
 	const OTHER = '__other__';
 	let otherVehicle = $state(false);
@@ -155,9 +175,34 @@
 		</button>
 	</div>
 
+	{#if transfer.legs.length}
+		<div class="rounded-lg border border-slate-100">
+			<div class="flex items-center justify-between border-b border-slate-100 px-2 py-1.5 text-xs">
+				<span class="font-medium text-slate-600">Legs — date &amp; pick-up time for each drive</span>
+				{#if hasStayDates}
+					<button type="button" onclick={fillLegDates} class="inline-flex items-center gap-1 font-medium text-brand-600 hover:text-brand-700" title="Set each leg's date from the hotel check-in / check-out dates">
+						<CalendarClock class="h-3.5 w-3.5" /> Fill from hotel dates
+					</button>
+				{/if}
+			</div>
+			<div class="divide-y divide-slate-50">
+				{#each transfer.legs as leg, li (li)}
+					<div class="flex flex-wrap items-center gap-2 px-2 py-1.5">
+						<span class="w-5 text-xs font-semibold text-slate-400">{li + 1}.</span>
+						<span class="min-w-[12rem] flex-1 text-sm text-slate-700">{leg.from} → {leg.to}</span>
+						<input type="date" bind:value={leg.date} aria-label="Leg {li + 1} date" class="w-36 rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+						<input type="time" bind:value={leg.time} aria-label="Leg {li + 1} pick-up time" class="w-28 rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+					</div>
+				{/each}
+			</div>
+		</div>
+	{/if}
+
 	<div class="flex flex-wrap items-end gap-2">
-		<div class="w-36"><Input label="Pick-up date" type="date" bind:value={transfer.date} /></div>
-		<div class="w-28"><Input label="Pick-up time" type="time" bind:value={transfer.pickupTime} /></div>
+		{#if !transfer.legs.length}
+			<div class="w-36"><Input label="Pick-up date" type="date" bind:value={transfer.date} /></div>
+			<div class="w-28"><Input label="Pick-up time" type="time" bind:value={transfer.pickupTime} /></div>
+		{/if}
 		{#if booking}
 			<div class="w-40"><Input label="Driver name" bind:value={transfer.contactPerson} /></div>
 			<div class="w-40"><Input label="Driver number" type="tel" bind:value={transfer.contactNumber} placeholder="+966 …" /></div>
@@ -170,8 +215,10 @@
 			<div class="w-20"><Select label="Cur" bind:value={transfer.currency} options={['SAR', 'USD', 'PKR']} /></div>
 			<div class="w-24"><Input label="Cost" type="number" min="0" step="0.01" bind:value={transfer.cost} /></div>
 			<div class="w-44"><VendorPicker service="Transfer" bind:value={transfer.vendorId} /></div>
-			<div class="w-36"><Input label="Drop-off date" type="date" bind:value={transfer.dropoffDate} /></div>
-			<div class="w-28"><Input label="Drop-off time" type="time" bind:value={transfer.dropoffTime} /></div>
+			{#if !transfer.legs.length}
+				<div class="w-36"><Input label="Drop-off date" type="date" bind:value={transfer.dropoffDate} /></div>
+				<div class="w-28"><Input label="Drop-off time" type="time" bind:value={transfer.dropoffTime} /></div>
+			{/if}
 			{#if !booking}
 				<div class="w-40"><Input label="Driver name" bind:value={transfer.contactPerson} /></div>
 				<div class="w-40"><Input label="Driver number" type="tel" bind:value={transfer.contactNumber} placeholder="+966 …" /></div>

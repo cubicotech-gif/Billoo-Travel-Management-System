@@ -42,8 +42,13 @@ export function useUploadDocument(entityType: DocumentEntity, entityId: string) 
 export function useUpdateDocument(entityType: DocumentEntity, entityId: string) {
 	const client = useQueryClient();
 	return createMutation({
-		mutationFn: ({ id, patch }: { id: string; patch: { file_name?: string; expiry_date?: string | null } }) =>
-			updateDocument(id, patch),
+		mutationFn: ({
+			id,
+			patch
+		}: {
+			id: string;
+			patch: { file_name?: string; expiry_date?: string | null };
+		}) => updateDocument(id, patch),
 		onSuccess: () => {
 			client.invalidateQueries({ queryKey: key(entityType, entityId) });
 			client.invalidateQueries({ queryKey: ALL_KEY });

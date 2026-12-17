@@ -436,9 +436,14 @@ describe('other services', () => {
 		);
 
 	it('SAR services join the SAR total; PKR services join the PKR total', () => {
-		const p = withExtras([extra('e1'), extra('e2', { label: 'Meet & assist', currency: 'PKR', cost: 5000, sell_price: 8000 })]);
+		const p = withExtras([
+			extra('e1'),
+			extra('e2', { label: 'Meet & assist', currency: 'PKR', cost: 5000, sell_price: 8000 })
+		]);
 		const t = p.groups[0]!.travellers[0]!;
-		expect(t.lines.filter((l) => l.kind === 'extra').map((l) => [l.label, l.amount, l.currency])).toEqual([
+		expect(
+			t.lines.filter((l) => l.kind === 'extra').map((l) => [l.label, l.amount, l.currency])
+		).toEqual([
 			['Wheelchair assistance', 350, 'SAR'],
 			['Meet & assist', 8000, 'PKR']
 		]);

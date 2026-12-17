@@ -218,6 +218,12 @@
 
 	// Transport cards the user actually filled in (an untouched blank card is ignored).
 	const usedTransfers = $derived(form.transfers.filter(isTransferUsed));
+	// Hotel stays in itinerary order (2nd hotels on the same dates skipped) — dates each trip leg.
+	const legStays = $derived(
+		form.hotels
+			.filter((h) => !h.parallel)
+			.map((h) => ({ city: h.city, checkIn: h.checkIn, checkOut: h.checkOut }))
+	);
 
 	// Booking progress: how many of the live services are marked booked.
 	const services = $derived([
@@ -445,10 +451,12 @@
 			.filter((h): h is NonNullable<typeof h> => h !== null);
 		const transfers = usedTransfers.map((t) => ({
 			...bk(t),
+			legs: t.legs.length ? t.legs : undefined,
 			vehicleType: vehicleLabel(t),
 			route: routeLabel(t),
-			date: t.date || null,
-			pickupTime: t.pickupTime || null,
+			// With legs, the line's pick-up is leg 1's.
+			date: (t.legs.length ? t.legs[0]?.date : t.date) || null,
+			pickupTime: (t.legs.length ? t.legs[0]?.time : t.pickupTime) || null,
 			dropoffDate: t.dropoffDate || null,
 			dropoffTime: t.dropoffTime || null,
 			currency: t.currency,
@@ -1032,7 +1040,7 @@
 		<Button type="button" variant="secondary" size="sm" onclick={addStay}><Plus class="h-4 w-4" /> Add stay</Button>
 
 		{#snippet transferBody(i: number)}
-			<TransferCard bind:transfer={form.transfers[i]!} catalogue={transportCat} {booking} onRemove={() => form.transfers.splice(i, 1)} />
+			<TransferCard bind:transfer={form.transfers[i]!} catalogue={transportCat} stays={legStays} {booking} onRemove={() => form.transfers.splice(i, 1)} />
 		{/snippet}
 		{#if booking}
 			<div class="space-y-2">

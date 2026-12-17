@@ -54,7 +54,10 @@ async function owedByQueryMap(): Promise<Map<string, number>> {
 	const out = new Map<string, number>();
 	for (const b of bookings) {
 		const owed = toNumber(
-			subtract(money(Number(b.actual_sell_pkr) || 0, 'PKR'), money(Number(b.discount_pkr) || 0, 'PKR'))
+			subtract(
+				money(Number(b.actual_sell_pkr) || 0, 'PKR'),
+				money(Number(b.discount_pkr) || 0, 'PKR')
+			)
 		);
 		out.set(b.query_id, Math.max(0, owed));
 	}
@@ -81,24 +84,26 @@ export async function listClientReceivables(): Promise<ClientReceivable[]> {
 
 	const [paidByQuery, owedByQuery] = await Promise.all([paidByQueryMap(), owedByQueryMap()]);
 
-	return queries
-		.map((q) => {
-			// Prefer the booking's actual sell minus discount; fall back to the headline price.
-			const selling = owedByQuery.get(q.id) ?? (Number(q.selling_price) || 0);
-			const paid = paidByQuery.get(q.id) ?? 0;
-			return {
-				queryId: q.id,
-				queryNumber: q.query_number,
-				clientName: q.client_name,
-				selling,
-				paid,
-				balance: toNumber(subtract(money(selling, 'PKR'), money(paid, 'PKR'))),
-				travelDate: q.travel_date
-			};
-		})
-		// Within the round-off tolerance counts as settled — don't list pennies.
-		.filter((r) => r.balance > SETTLE_TOLERANCE_PKR)
-		.sort((a, b) => b.balance - a.balance);
+	return (
+		queries
+			.map((q) => {
+				// Prefer the booking's actual sell minus discount; fall back to the headline price.
+				const selling = owedByQuery.get(q.id) ?? (Number(q.selling_price) || 0);
+				const paid = paidByQuery.get(q.id) ?? 0;
+				return {
+					queryId: q.id,
+					queryNumber: q.query_number,
+					clientName: q.client_name,
+					selling,
+					paid,
+					balance: toNumber(subtract(money(selling, 'PKR'), money(paid, 'PKR'))),
+					travelDate: q.travel_date
+				};
+			})
+			// Within the round-off tolerance counts as settled — don't list pennies.
+			.filter((r) => r.balance > SETTLE_TOLERANCE_PKR)
+			.sort((a, b) => b.balance - a.balance)
+	);
 }
 
 export interface QueryFinance {
@@ -117,7 +122,12 @@ export async function bookingFinanceByQuery(): Promise<Map<string, QueryFinance>
 		const o = owed.get(id) ?? 0;
 		const p = paid.get(id) ?? 0;
 		const balance = toNumber(subtract(money(o, 'PKR'), money(p, 'PKR')));
-		out.set(id, { owed: o, paid: p, balance: Math.max(0, balance), paidInFull: balance <= SETTLE_TOLERANCE_PKR });
+		out.set(id, {
+			owed: o,
+			paid: p,
+			balance: Math.max(0, balance),
+			paidInFull: balance <= SETTLE_TOLERANCE_PKR
+		});
 	}
 	return out;
 }
@@ -147,9 +157,9 @@ export async function listCollections(): Promise<Collection[]> {
 			.eq('status', 'paid')
 			.order('paid_date', { ascending: false, nullsFirst: false })
 	);
-	const queries = unwrap<{ id: string; query_number: string; client_name: string; status: string }[]>(
-		await supabase.from('queries').select('id, query_number, client_name, status')
-	);
+	const queries = unwrap<
+		{ id: string; query_number: string; client_name: string; status: string }[]
+	>(await supabase.from('queries').select('id, query_number, client_name, status'));
 	const ref = new Map(queries.map((q) => [q.id, q]));
 	return payments
 		.filter((p) => ref.get(p.query_id)?.status !== 'Cancelled')
@@ -205,7 +215,13 @@ export async function getProfitSummary(): Promise<ProfitSummary> {
  *  pure, unit-tested function (see calc.ts). */
 export async function listPassengerFinance(): Promise<PassengerFinanceRow[]> {
 	const queries = unwrap<
-		{ id: string; passenger_id: string | null; client_name: string; query_number: string; selling_price: number }[]
+		{
+			id: string;
+			passenger_id: string | null;
+			client_name: string;
+			query_number: string;
+			selling_price: number;
+		}[]
 	>(
 		await supabase
 			.from('queries')
@@ -223,7 +239,11 @@ export async function listPassengerFinance(): Promise<PassengerFinanceRow[]> {
 	const bookingByQuery = new Map<string, RawBooking>(
 		bookings.map((b) => [
 			b.query_id,
-			{ actualSellPkr: b.actual_sell_pkr, actualCostPkr: b.actual_cost_pkr, discountPkr: b.discount_pkr }
+			{
+				actualSellPkr: b.actual_sell_pkr,
+				actualCostPkr: b.actual_cost_pkr,
+				discountPkr: b.discount_pkr
+			}
 		])
 	);
 	const paidByQuery = await paidByQueryMap();
@@ -274,9 +294,9 @@ export interface ServiceFinanceRow {
 /** Every booked service across all bookings, in PKR: sell, cost, margin, vendor,
  *  and what's been paid to that vendor for this specific service. */
 export async function listServiceFinance(): Promise<ServiceFinanceRow[]> {
-	const bookings = unwrap<{ id: string; query_id: string | null; roe: number; usd_rate: number | null }[]>(
-		await supabase.from('bookings').select('id, query_id, roe, usd_rate').eq('is_deleted', false)
-	);
+	const bookings = unwrap<
+		{ id: string; query_id: string | null; roe: number; usd_rate: number | null }[]
+	>(await supabase.from('bookings').select('id, query_id, roe, usd_rate').eq('is_deleted', false));
 	if (bookings.length === 0) return [];
 	const bookingById = new Map(bookings.map((b) => [b.id, b]));
 
@@ -306,13 +326,25 @@ export async function listServiceFinance(): Promise<ServiceFinanceRow[]> {
 		: [];
 	const clientByQuery = new Map(queries.map((q) => [q.id, q.client_name]));
 
-	const vendors = unwrap<{ id: string; name: string }[]>(await supabase.from('vendors').select('id, name'));
+	const vendors = unwrap<{ id: string; name: string }[]>(
+		await supabase.from('vendors').select('id, name')
+	);
 	const vendorName = new Map(vendors.map((v) => [v.id, v.name]));
 
 	const vpays = unwrap<
-		{ id: string; booking_item_id: string | null; amount: number; currency: Currency; rate_to_pkr: number; payment_date: string | null; method: string | null }[]
+		{
+			id: string;
+			booking_item_id: string | null;
+			amount: number;
+			currency: Currency;
+			rate_to_pkr: number;
+			payment_date: string | null;
+			method: string | null;
+		}[]
 	>(
-		await supabase.from('vendor_payments').select('id, booking_item_id, amount, currency, rate_to_pkr, payment_date, method')
+		await supabase
+			.from('vendor_payments')
+			.select('id, booking_item_id, amount, currency, rate_to_pkr, payment_date, method')
 	);
 	const paidByItem = new Map<string, number>();
 	const paymentsByItem = new Map<string, ServiceVendorPayment[]>();
@@ -321,7 +353,14 @@ export async function listServiceFinance(): Promise<ServiceFinanceRow[]> {
 		const pkr = paymentPkr(p);
 		paidByItem.set(p.booking_item_id, addN(paidByItem.get(p.booking_item_id) ?? 0, pkr));
 		const arr = paymentsByItem.get(p.booking_item_id) ?? [];
-		arr.push({ id: p.id, date: p.payment_date, amount: pkr, originalAmount: Number(p.amount), currency: p.currency ?? 'PKR', method: p.method });
+		arr.push({
+			id: p.id,
+			date: p.payment_date,
+			amount: pkr,
+			originalAmount: Number(p.amount),
+			currency: p.currency ?? 'PKR',
+			method: p.method
+		});
 		paymentsByItem.set(p.booking_item_id, arr);
 	}
 

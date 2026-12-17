@@ -6,23 +6,57 @@ const catalogues = [
 	{ id: 'usd', currency: 'USD' },
 	{ id: 'sar', currency: 'SAR' }
 ] as HajjCatalogue[];
-const price = (o: string, r: string, p: number) => ({ id: o + r, option_id: o, room_type: r, price: p });
+const price = (o: string, r: string, p: number) => ({
+	id: o + r,
+	option_id: o,
+	room_type: r,
+	price: p
+});
 const packages = [
-	{ id: 'pS', catalogue_id: 'sar', code: 'S', options: [{ id: 'oS', code: 'A', prices: [price('oS', 'Quad', 54500)] }] },
-	{ id: 'pU', catalogue_id: 'usd', code: 'U', options: [{ id: 'oU', code: 'A', prices: [price('oU', 'Quad', 14950)] }] }
+	{
+		id: 'pS',
+		catalogue_id: 'sar',
+		code: 'S',
+		options: [{ id: 'oS', code: 'A', prices: [price('oS', 'Quad', 54500)] }]
+	},
+	{
+		id: 'pU',
+		catalogue_id: 'usd',
+		code: 'U',
+		options: [{ id: 'oU', code: 'A', prices: [price('oU', 'Quad', 14950)] }]
+	}
 ] as unknown as HajjPackage[];
 const addons = [
-	{ id: 'qur', catalogue_id: 'sar', pricing_kind: 'per_person', unit_price: 750, capacity: null, room_prices: [] }
+	{
+		id: 'qur',
+		catalogue_id: 'sar',
+		pricing_kind: 'per_person',
+		unit_price: 750,
+		capacity: null,
+		room_prices: []
+	}
 ] as unknown as HajjAddon[];
 
 const t = (id: string, query_id: string, package_id: string, over: Partial<HajjTraveller> = {}) =>
 	({
-		id, query_id, package_id, option_code: 'A', room_type: 'Quad', sell_price: 99999,
-		ticket_cost_pkr: 80000, ticket_sell_pkr: 90000, addons: [], ...over
+		id,
+		query_id,
+		package_id,
+		option_code: 'A',
+		room_type: 'Quad',
+		sell_price: 99999,
+		ticket_cost_pkr: 80000,
+		ticket_sell_pkr: 90000,
+		addons: [],
+		...over
 	}) as HajjTraveller;
 
 const q = (id: string, status = 'Booking', is_deleted = false): PayableQuery => ({
-	id, query_number: `QRY-${id}`, client_name: `Client ${id}`, status, is_deleted
+	id,
+	query_number: `QRY-${id}`,
+	client_name: `Client ${id}`,
+	status,
+	is_deleted
 });
 
 const base = { catalogues, packages, addons };
@@ -34,7 +68,16 @@ describe('costByQuery', () => {
 			travellers: [
 				t('a', '1', 'pS'),
 				t('b', '1', 'pS', {
-					addons: [{ id: 'l', traveller_id: 'b', addon_id: 'qur', qty: 1, cost_override: null, sell_price: null } as never]
+					addons: [
+						{
+							id: 'l',
+							traveller_id: 'b',
+							addon_id: 'qur',
+							qty: 1,
+							cost_override: null,
+							sell_price: null
+						} as never
+					]
 				}),
 				t('c', '1', 'pU'),
 				t('d', '2', 'pS')
@@ -54,7 +97,19 @@ describe('costByQuery — other services', () => {
 			...base,
 			travellers: [
 				t('a', '1', 'pS', {
-					extras: [{ id: 'x', traveller_id: 'a', label: 'Wheelchair', currency: 'SAR', cost: 200, sell_price: 350, sort_order: 0, created_at: '', updated_at: '' }]
+					extras: [
+						{
+							id: 'x',
+							traveller_id: 'a',
+							label: 'Wheelchair',
+							currency: 'SAR',
+							cost: 200,
+							sell_price: 350,
+							sort_order: 0,
+							created_at: '',
+							updated_at: ''
+						}
+					]
 				})
 			],
 			queries: [q('1')]

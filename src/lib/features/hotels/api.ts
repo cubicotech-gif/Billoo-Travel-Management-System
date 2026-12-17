@@ -10,11 +10,7 @@ function unwrap<T>(result: { data: T | null; error: { message: string } | null }
 /** All active canonical hotels (small list — filtered client-side for search). */
 export async function listHotels(): Promise<Hotel[]> {
 	return unwrap(
-		await supabase
-			.from('hotels')
-			.select('*')
-			.eq('active', true)
-			.order('name', { ascending: true })
+		await supabase.from('hotels').select('*').eq('active', true).order('name', { ascending: true })
 	);
 }
 

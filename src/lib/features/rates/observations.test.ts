@@ -56,10 +56,14 @@ describe('workshop rate capture', () => {
 
 	it('captures one observation per priced room on a complete stay', () => {
 		const rows = buildObservations(
-			[stay({ rooms: [
-				{ roomType: 'double', occupancy: 2, cost: 290 },
-				{ roomType: 'quad', occupancy: 4, cost: 290 }
-			] })],
+			[
+				stay({
+					rooms: [
+						{ roomType: 'double', occupancy: 2, cost: 290 },
+						{ roomType: 'quad', occupancy: 4, cost: 290 }
+					]
+				})
+			],
 			ctx
 		);
 		expect(rows).toHaveLength(2);
@@ -83,7 +87,9 @@ describe('workshop rate capture', () => {
 		expect(buildObservations([stay({ hotelId: '' })], ctx)).toHaveLength(0);
 		expect(buildObservations([stay({ checkOut: '' })], ctx)).toHaveLength(0);
 		expect(buildObservations([stay({ nights: 0 })], ctx)).toHaveLength(0);
-		expect(buildObservations([stay({ rooms: [{ roomType: 'quad', occupancy: 4, cost: 0 }] })], ctx)).toHaveLength(0);
+		expect(
+			buildObservations([stay({ rooms: [{ roomType: 'quad', occupancy: 4, cost: 0 }] })], ctx)
+		).toHaveLength(0);
 	});
 
 	it('nullable vendor, defaults meal plan to RO for unknown values', () => {
@@ -101,18 +107,34 @@ describe('reconcileObservations (smart capture)', () => {
 	it('inserts a new band when dates do not overlap an existing season', () => {
 		const plan = reconcileObservations(
 			[bb({ id: 'e1', check_in: '2026-06-20', check_out: '2026-06-30', rate: 700 })],
-			[quad({ checkIn: '2026-08-01', checkOut: '2026-08-05', rooms: [{ roomType: 'quad', occupancy: 4, cost: 710 }] })],
+			[
+				quad({
+					checkIn: '2026-08-01',
+					checkOut: '2026-08-05',
+					rooms: [{ roomType: 'quad', occupancy: 4, cost: 710 }]
+				})
+			],
 			ctx
 		);
 		expect(plan.updates).toHaveLength(0);
 		expect(plan.inserts).toHaveLength(1);
-		expect(plan.inserts[0]).toMatchObject({ check_in: '2026-08-01', rate: 710, source: 'workshop_capture' });
+		expect(plan.inserts[0]).toMatchObject({
+			check_in: '2026-08-01',
+			rate: 710,
+			source: 'workshop_capture'
+		});
 	});
 
 	it('stretches the window back and refreshes the price on overlap', () => {
 		const plan = reconcileObservations(
 			[bb({ id: 'e1', check_in: '2026-06-20', check_out: '2026-06-30', rate: 700 })],
-			[quad({ checkIn: '2026-06-17', checkOut: '2026-06-25', rooms: [{ roomType: 'quad', occupancy: 4, cost: 675 }] })],
+			[
+				quad({
+					checkIn: '2026-06-17',
+					checkOut: '2026-06-25',
+					rooms: [{ roomType: 'quad', occupancy: 4, cost: 675 }]
+				})
+			],
 			ctx
 		);
 		expect(plan.inserts).toHaveLength(0);
@@ -126,15 +148,37 @@ describe('reconcileObservations (smart capture)', () => {
 	it('folds multiple overlapping bands into the newest, invalidating the rest', () => {
 		const plan = reconcileObservations(
 			[
-				bb({ id: 'e1', check_in: '2026-06-20', check_out: '2026-06-25', rate: 700, captured_at: '2026-06-10T00:00:00Z' }),
-				bb({ id: 'e2', check_in: '2026-06-26', check_out: '2026-06-30', rate: 710, captured_at: '2026-06-12T00:00:00Z' })
+				bb({
+					id: 'e1',
+					check_in: '2026-06-20',
+					check_out: '2026-06-25',
+					rate: 700,
+					captured_at: '2026-06-10T00:00:00Z'
+				}),
+				bb({
+					id: 'e2',
+					check_in: '2026-06-26',
+					check_out: '2026-06-30',
+					rate: 710,
+					captured_at: '2026-06-12T00:00:00Z'
+				})
 			],
-			[quad({ checkIn: '2026-06-22', checkOut: '2026-06-28', rooms: [{ roomType: 'quad', occupancy: 4, cost: 720 }] })],
+			[
+				quad({
+					checkIn: '2026-06-22',
+					checkOut: '2026-06-28',
+					rooms: [{ roomType: 'quad', occupancy: 4, cost: 720 }]
+				})
+			],
 			ctx
 		);
 		expect(plan.updates).toHaveLength(1);
 		expect(plan.updates[0]?.id).toBe('e2'); // newest captured_at survives
-		expect(plan.updates[0]?.patch).toMatchObject({ check_in: '2026-06-20', check_out: '2026-06-30', rate: 720 });
+		expect(plan.updates[0]?.patch).toMatchObject({
+			check_in: '2026-06-20',
+			check_out: '2026-06-30',
+			rate: 720
+		});
 		expect(plan.invalidations).toEqual([{ id: 'e1', reason: 'merged' }]);
 	});
 
@@ -161,13 +205,25 @@ describe('reconcileObservations (smart capture)', () => {
 		const plan = reconcileObservations(
 			[],
 			[
-				quad({ checkIn: '2026-07-01', checkOut: '2026-07-05', rooms: [{ roomType: 'quad', occupancy: 4, cost: 600 }] }),
-				quad({ checkIn: '2026-07-04', checkOut: '2026-07-10', rooms: [{ roomType: 'quad', occupancy: 4, cost: 620 }] })
+				quad({
+					checkIn: '2026-07-01',
+					checkOut: '2026-07-05',
+					rooms: [{ roomType: 'quad', occupancy: 4, cost: 600 }]
+				}),
+				quad({
+					checkIn: '2026-07-04',
+					checkOut: '2026-07-10',
+					rooms: [{ roomType: 'quad', occupancy: 4, cost: 620 }]
+				})
 			],
 			ctx
 		);
 		expect(plan.inserts).toHaveLength(1);
-		expect(plan.inserts[0]).toMatchObject({ check_in: '2026-07-01', check_out: '2026-07-10', rate: 620 });
+		expect(plan.inserts[0]).toMatchObject({
+			check_in: '2026-07-01',
+			check_out: '2026-07-10',
+			rate: 620
+		});
 	});
 });
 
@@ -177,9 +233,21 @@ describe('hotel observation grouping (rate panel)', () => {
 			[
 				obs({ vendor_id: 'v2', room_type: 'double', meal_plan: 'BB', rate: 400 }),
 				obs({ vendor_id: 'v1', room_type: 'quad', meal_plan: 'RO', rate: 290 }),
-				obs({ vendor_id: 'v1', room_type: 'double', meal_plan: 'RO', rate: 250, notes: 'VERIFY: band-2 unclear' }),
+				obs({
+					vendor_id: 'v1',
+					room_type: 'double',
+					meal_plan: 'RO',
+					rate: 250,
+					notes: 'VERIFY: band-2 unclear'
+				}),
 				// duplicate of the quad row but older → dropped
-				obs({ vendor_id: 'v1', room_type: 'quad', meal_plan: 'RO', rate: 290, captured_at: '2026-06-01T00:00:00Z' })
+				obs({
+					vendor_id: 'v1',
+					room_type: 'quad',
+					meal_plan: 'RO',
+					rate: 290,
+					captured_at: '2026-06-01T00:00:00Z'
+				})
 			],
 			vname
 		);
@@ -204,9 +272,27 @@ describe('latestHotelRoomRates (builder prefill)', () => {
 	it('keeps the newest cost per room/occupancy for the hotel, sorted by occupancy', () => {
 		const rows = latestHotelRoomRates(
 			[
-				obs({ id: 'a', room_type: 'quad', occupancy: 4, rate: 290, captured_at: '2026-06-01T00:00:00Z' }),
-				obs({ id: 'b', room_type: 'quad', occupancy: 4, rate: 310, captured_at: '2026-06-12T00:00:00Z' }),
-				obs({ id: 'c', room_type: 'double', occupancy: 2, rate: 500, captured_at: '2026-06-10T00:00:00Z' })
+				obs({
+					id: 'a',
+					room_type: 'quad',
+					occupancy: 4,
+					rate: 290,
+					captured_at: '2026-06-01T00:00:00Z'
+				}),
+				obs({
+					id: 'b',
+					room_type: 'quad',
+					occupancy: 4,
+					rate: 310,
+					captured_at: '2026-06-12T00:00:00Z'
+				}),
+				obs({
+					id: 'c',
+					room_type: 'double',
+					occupancy: 2,
+					rate: 500,
+					captured_at: '2026-06-10T00:00:00Z'
+				})
 			],
 			'h1'
 		);

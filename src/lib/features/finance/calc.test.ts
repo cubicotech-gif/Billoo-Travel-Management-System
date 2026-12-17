@@ -33,7 +33,13 @@ describe('aggregatePassengers', () => {
 	const queries: RawQuery[] = [
 		{ id: 'q1', passengerId: 'p1', clientName: 'Ali', queryNumber: 'QRY-1', sellingPrice: 0 },
 		{ id: 'q2', passengerId: 'p1', clientName: 'Ali', queryNumber: 'QRY-2', sellingPrice: 0 },
-		{ id: 'q3', passengerId: null, clientName: 'Walk-in', queryNumber: 'QRY-3', sellingPrice: 100000 }
+		{
+			id: 'q3',
+			passengerId: null,
+			clientName: 'Walk-in',
+			queryNumber: 'QRY-3',
+			sellingPrice: 100000
+		}
 	];
 	const bookings = new Map<string, RawBooking>([
 		['q1', { actualSellPkr: 300000, actualCostPkr: 250000, discountPkr: 0 }],

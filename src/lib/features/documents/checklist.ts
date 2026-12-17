@@ -41,7 +41,12 @@ export interface ReadinessSummary {
 export function readinessSummary(items: ChecklistItem[]): ReadinessSummary {
 	const done = items.filter((i) => i.done).length;
 	const missing = items.filter((i) => !i.done).map((i) => i.label);
-	return { done, total: items.length, missing, complete: items.length > 0 && done === items.length };
+	return {
+		done,
+		total: items.length,
+		missing,
+		complete: items.length > 0 && done === items.length
+	};
 }
 
 /**

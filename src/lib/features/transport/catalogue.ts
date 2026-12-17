@@ -95,7 +95,11 @@ export function rateByNames(
 	vehicle: string,
 	route: string
 ): TransportRate | undefined {
-	return rateFor(cat.rates, findByName(cat.vehicles, vehicle)?.id, findByName(cat.routes, route)?.id);
+	return rateFor(
+		cat.rates,
+		findByName(cat.vehicles, vehicle)?.id,
+		findByName(cat.routes, route)?.id
+	);
 }
 
 // --- Selling prices ----------------------------------------------------------

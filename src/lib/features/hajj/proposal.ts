@@ -9,7 +9,14 @@ import type {
 	HajjPackage,
 	HajjRoomType
 } from './types';
-import { add, formatAmount as formatAmountRaw, money, multiply, subtract, toNumber } from '$lib/money';
+import {
+	add,
+	formatAmount as formatAmountRaw,
+	money,
+	multiply,
+	subtract,
+	toNumber
+} from '$lib/money';
 
 // The client-facing proposal for a Hajj family quote. Built from the same
 // buildQuote numbers as the builder, but it only ever carries SELLING prices —
@@ -251,7 +258,9 @@ export interface WhatsAppOpts {
 }
 
 /** Per-person amount without the parts: one figure per currency, tickets / PKR services in PKR. */
-export function travellerTotals(t: ProposalTraveller): { currency: HajjCurrency | 'PKR'; amount: number }[] {
+export function travellerTotals(
+	t: ProposalTraveller
+): { currency: HajjCurrency | 'PKR'; amount: number }[] {
 	const out: { currency: HajjCurrency | 'PKR'; amount: number }[] = [];
 	for (const cur of ['USD', 'SAR'] as const) {
 		const n = t.totals[cur];
@@ -290,8 +299,7 @@ function groupLines(p: Proposal, breakup = true): string[] {
 			const pkgLine = t.lines.find((l) => l.kind === 'package');
 			const extras = t.lines.filter((l) => l.kind === 'addon' || l.kind === 'extra');
 			out.push(`👤 ${t.name} — ${pkgLine ? formatAmount(pkgLine.amount, g.currency) : ''}`);
-			for (const e of extras)
-				out.push(`   + ${e.label} — ${formatAmount(e.amount, e.currency)}`);
+			for (const e of extras) out.push(`   + ${e.label} — ${formatAmount(e.amount, e.currency)}`);
 			const tk = t.lines.find((l) => l.kind === 'ticket');
 			if (tk) out.push(`   + ${tk.label} — ${formatAmount(tk.amount, 'PKR')}`);
 		}
@@ -347,10 +355,7 @@ function closingLines(
  * Copy-paste WhatsApp version of the proposal: selling prices only, no vendor
  * name, no cost/margin. `validUntil` is an optional ISO date.
  */
-export function proposalWhatsApp(
-	p: Proposal,
-	opts: WhatsAppOpts = {}
-): string {
+export function proposalWhatsApp(p: Proposal, opts: WhatsAppOpts = {}): string {
 	const breakup = opts.breakup ?? true;
 	return [
 		`*${SEASON_LABEL.split(' · ')[0]} Package Proposal — ${p.clientName}*`,

@@ -74,8 +74,13 @@ export function useAcceptQuotation(queryId: string) {
 export function useUpdateQuotation(queryId: string) {
 	const client = useQueryClient();
 	return createMutation({
-		mutationFn: ({ id, patch }: { id: string; patch: { whatsapp_text?: string; label?: string | null } }) =>
-			updateQuotation(id, patch),
+		mutationFn: ({
+			id,
+			patch
+		}: {
+			id: string;
+			patch: { whatsapp_text?: string; label?: string | null };
+		}) => updateQuotation(id, patch),
 		onSuccess: () => invalidate(client, queryId)
 	});
 }
