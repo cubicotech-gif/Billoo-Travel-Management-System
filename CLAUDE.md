@@ -101,7 +101,11 @@ Copy `.env.example` → `.env` and set `PUBLIC_SUPABASE_URL` /
   itinerary documents are done. Saved proposals (Working-stage "Save proposal" → labelled options, multi-option client proposal, Load / Accept) are done (`hajj_proposals`, migration 20260640). Vendor payments (what we owe the vendor vs what we paid, per currency and per booking; `/hajj` → Vendor payments; `hajj_vendor_payments`, migration 20260641) are done. Other services (hand-entered extra lines per traveller — wheelchair etc., own cost/sell in SAR/USD/PKR; `hajj_traveller_extras`, migration 20260642) and a "Price breakup" switch on the client proposal (off = one amount per person, services named) are done.
 - **Transport rate grid (done):** vehicles × routes (single legs and complete trips at one price),
   grouped by category, on Rates → Transfer (`transport_*`, migration 20260644, seeded with the
-  agency's rates); builder transport card with driver name / number. Old transfer rate cards unused.
+  agency's rates); builder transport card (cost + sell, driver name / number, per-leg dates for
+  trips). Old transfer rate cards unused.
+- **Settings page (`/settings`):** tabs Transport (vehicles + routes: add / edit / hide / delete),
+  Hotels (master hotel list: add / edit / hide) and Branding. Lists are managed in-app — new
+  list types belong here rather than in SQL seeds.
 - **Phase 3:** Realtime notifications + Web Push. (PWA shell is done: `static/manifest.webmanifest`,
   `src/service-worker.ts` caches only the app shell — never Supabase data.)
 - **Phase 4:** squash migrations to one baseline, e2e tests, **re-enable auth**.

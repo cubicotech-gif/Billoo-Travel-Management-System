@@ -137,11 +137,15 @@
 			<div class="w-56"><Input label="Route" bind:value={transfer.route} placeholder="Makkah → Taif → Makkah" /></div>
 		{/if}
 
-		<div class="w-20"><Input label="Vehicles" type="number" min="0" bind:value={transfer.vehicles} /></div>
-		<div class="w-28"><Input label={`Price (${cur})`} type="number" min="0" step="0.01" bind:value={transfer.sell} /></div>
-		<button type="button" onclick={onRemove} class="mb-1 rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Remove transport">
-			<Trash2 class="h-4 w-4" />
-		</button>
+		<!-- Kept together so they wrap as one group on narrow screens. -->
+		<div class="flex items-end gap-2">
+			<div class="w-20"><Input label="Vehicles" type="number" min="0" bind:value={transfer.vehicles} /></div>
+			<div class="w-24"><Input label={`Cost (${cur})`} type="number" min="0" step="0.01" bind:value={transfer.cost} /></div>
+			<div class="w-24"><Input label={`Sell (${cur})`} type="number" min="0" step="0.01" bind:value={transfer.sell} /></div>
+			<button type="button" onclick={onRemove} class="mb-1 rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Remove transport">
+				<Trash2 class="h-4 w-4" />
+			</button>
+		</div>
 	</div>
 
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
@@ -153,7 +157,7 @@
 		{#if transfer.vehicle.trim() && transfer.route.trim()}
 			{#if rate}
 				{#if !hasSellingPrice(rate)}
-					<span class="font-medium text-amber-600">No selling price in the grid yet — price shown is cost; enter your price (it's saved to the grid).</span>
+					<span class="font-medium text-amber-600">No selling price in the grid yet — sell shows cost; enter your price (it's saved to the grid).</span>
 				{/if}
 				<span>
 					Grid {hasSellingPrice(rate) ? `rate ${formatAmount(Number(rate.selling_price), rate.currency)} (cost ${Number(rate.cost_price).toLocaleString('en-US')})` : `cost ${formatAmount(Number(rate.cost_price), rate.currency)}`}
@@ -168,7 +172,7 @@
 				<span class="text-amber-600">No saved rate for {transfer.vehicle} on this route — enter the price; it's added to the grid on save.</span>
 			{/if}
 		{/if}
-		<span class="ml-auto">Cost {formatAmount(Number(transfer.cost) || 0, cur)} · margin <span class={margin >= 0 ? 'text-green-600' : 'text-red-600'}>{formatAmount(margin, cur)}</span></span>
+		<span class="ml-auto">Margin <span class={margin >= 0 ? 'text-green-600' : 'text-red-600'}>{formatAmount(margin, cur)}</span></span>
 		<button type="button" onclick={() => (more = !more)} class="inline-flex items-center gap-0.5 font-medium text-brand-600 hover:text-brand-700">
 			{more ? 'Less' : 'More details'}
 			{#if more}<ChevronUp class="h-3.5 w-3.5" />{:else}<ChevronDown class="h-3.5 w-3.5" />{/if}
@@ -213,7 +217,6 @@
 	{#if more}
 		<div class="flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-2">
 			<div class="w-20"><Select label="Cur" bind:value={transfer.currency} options={['SAR', 'USD', 'PKR']} /></div>
-			<div class="w-24"><Input label="Cost" type="number" min="0" step="0.01" bind:value={transfer.cost} /></div>
 			<div class="w-44"><VendorPicker service="Transfer" bind:value={transfer.vendorId} /></div>
 			{#if !transfer.legs.length}
 				<div class="w-36"><Input label="Drop-off date" type="date" bind:value={transfer.dropoffDate} /></div>

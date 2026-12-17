@@ -17,3 +17,12 @@ export async function listHotels(): Promise<Hotel[]> {
 export async function createHotel(input: NewHotel): Promise<Hotel> {
 	return unwrap<Hotel>(await supabase.from('hotels').insert(input).select().single());
 }
+
+/** Every hotel, hidden ones included — Settings → Hotels. */
+export async function listAllHotels(): Promise<Hotel[]> {
+	return unwrap(await supabase.from('hotels').select('*').order('name', { ascending: true }));
+}
+
+export async function updateHotel(id: string, patch: Partial<NewHotel>): Promise<Hotel> {
+	return unwrap<Hotel>(await supabase.from('hotels').update(patch).eq('id', id).select().single());
+}

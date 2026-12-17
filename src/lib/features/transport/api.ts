@@ -45,6 +45,18 @@ export async function saveRoute(id: string | null, r: NewTransportRoute): Promis
 	if (res.error) throw new Error(res.error.message);
 }
 
+/** Delete a vehicle and its rates (old quotes keep the vehicle name on their lines). */
+export async function deleteVehicle(id: string): Promise<void> {
+	const { error } = await supabase.from('transport_vehicles').delete().eq('id', id);
+	if (error) throw new Error(error.message);
+}
+
+/** Delete a route and its rates (old quotes keep the route name on their lines). */
+export async function deleteRoute(id: string): Promise<void> {
+	const { error } = await supabase.from('transport_routes').delete().eq('id', id);
+	if (error) throw new Error(error.message);
+}
+
 // --- Rates (one per vehicle × route cell) ------------------------------------
 
 export async function upsertTransportRate(rate: NewTransportRate): Promise<void> {

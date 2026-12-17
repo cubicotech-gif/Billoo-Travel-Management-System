@@ -1,6 +1,8 @@
 import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 import {
+	deleteRoute,
 	deleteTransportRate,
+	deleteVehicle,
 	getTransportCatalogue,
 	saveRoute,
 	saveVehicle,
@@ -34,3 +36,5 @@ export const useUpsertTransportRate = () =>
 	useTransportMutation((rate: NewTransportRate) => upsertTransportRate(rate));
 export const useDeleteTransportRate = () =>
 	useTransportMutation((id: string) => deleteTransportRate(id));
+export const useDeleteVehicle = () => useTransportMutation((id: string) => deleteVehicle(id));
+export const useDeleteRoute = () => useTransportMutation((id: string) => deleteRoute(id));
