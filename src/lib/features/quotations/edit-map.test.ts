@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quotationToForm } from './edit-map';
+import { isTransferUsed, newTransfer, quotationToForm } from './edit-map';
 import type { Quotation, QuotationLine } from './types';
 
 function line(partial: Partial<QuotationLine>): QuotationLine {
@@ -93,7 +93,15 @@ describe('quotationToForm (edit reopen)', () => {
 		const form = quotationToForm(quotation, lines);
 		const madinah = form.hotels.find((h) => h.city === 'Madinah')!;
 		expect(madinah.rooms[0]).toMatchObject({ rt: 'Custom', customLabel: 'Penthouse', occupancy: 6 });
-		expect(form.transfers[0]).toMatchObject({ vehicle: 'Custom', customVehicle: 'Bus', route: 'Custom', customRoute: 'Makkah → Taif' });
+		expect(form.transfers[0]).toMatchObject({ vehicle: 'Bus', route: 'Makkah → Taif' });
 		expect(form.visas[0]).toMatchObject({ type: 'Other', otherLabel: 'Work' });
+	});
+});
+
+describe('isTransferUsed', () => {
+	it('ignores an untouched transport card', () => {
+		expect(isTransferUsed(newTransfer())).toBe(false);
+		expect(isTransferUsed({ ...newTransfer(), route: 'Makkah Ziyarat' })).toBe(true);
+		expect(isTransferUsed({ ...newTransfer(), sell: 300 })).toBe(true);
 	});
 });

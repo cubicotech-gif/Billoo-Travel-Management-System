@@ -147,8 +147,9 @@
 	}
 	// Split "A → B" (or ->, /, " to ") into pick-up / drop-off.
 	function legs(route: string): { from: string; to: string } {
-		const parts = route.split(/→|->|\s+to\s+|\s\/\s/i).map((p) => p.trim());
-		return { from: parts[0] ?? route, to: parts[1] ?? '' };
+		const parts = route.split(/→|->|\s+to\s+|\s\/\s/i).map((p) => p.trim()).filter(Boolean);
+		// A complete trip has 3+ stops — keep every stop after the first.
+		return { from: parts[0] ?? route, to: parts.slice(1).join(' → ') };
 	}
 	function pax(): string {
 		if (!query) return '';
@@ -306,7 +307,7 @@
 								<th class="px-3 py-1.5 font-semibold">Route</th>
 								<th class="px-3 py-1.5 font-semibold">Pick-up</th>
 								<th class="px-3 py-1.5 font-semibold">Drop-off</th>
-								<th class="px-3 py-1.5 font-semibold">Ref / Contact</th>
+								<th class="px-3 py-1.5 font-semibold">Ref / Driver</th>
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-slate-100">
