@@ -1922,7 +1922,7 @@ CREATE TABLE IF NOT EXISTS public.transport_routes (
 	id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
 	name TEXT NOT NULL CHECK (length(btrim(name)) > 0),
 	category TEXT NOT NULL DEFAULT 'Other'
-		CHECK (category IN ('Airport', 'City to city', 'Complete trip', 'Ziyarat', 'Other')),
+		CHECK (category IN ('Airport', 'City to city', 'Complete trip', 'Multi-stop', 'Ziyarat', 'Other')),
 	sort_order INTEGER NOT NULL DEFAULT 0,
 	active BOOLEAN NOT NULL DEFAULT TRUE,
 	created_at TIMESTAMPTZ DEFAULT NOW(),

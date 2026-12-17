@@ -98,7 +98,13 @@ export interface QuotePpSplit {
 }
 
 /** transport_routes.category — how routes are grouped in the picker and rate grid. */
-export type TransportRouteCategory = 'Airport' | 'City to city' | 'Complete trip' | 'Ziyarat' | 'Other';
+export type TransportRouteCategory =
+	| 'Airport'
+	| 'City to city'
+	| 'Complete trip'
+	| 'Multi-stop'
+	| 'Ziyarat'
+	| 'Other';
 
 export interface CityBlock {
 	city: string;

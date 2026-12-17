@@ -21,6 +21,7 @@ export const ROUTE_CATEGORIES: TransportRouteCategory[] = [
 	'Airport',
 	'City to city',
 	'Complete trip',
+	'Multi-stop',
 	'Ziyarat',
 	'Other'
 ];

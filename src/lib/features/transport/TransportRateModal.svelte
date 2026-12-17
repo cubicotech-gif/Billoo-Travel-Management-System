@@ -69,7 +69,7 @@
 		}}
 	>
 		<p class="text-xs text-slate-500">
-			Price per vehicle{route?.category === 'Complete trip' ? ' for the whole trip' : ''}.
+			Price per vehicle{route?.category === 'Complete trip' || route?.category === 'Multi-stop' ? ' for the whole trip' : ''}.
 		</p>
 		<div class="grid grid-cols-2 gap-3">
 			<Select label="Currency" bind:value={form.currency} options={['SAR', 'USD', 'PKR']} />

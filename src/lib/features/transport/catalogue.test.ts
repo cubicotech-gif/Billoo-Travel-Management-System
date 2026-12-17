@@ -67,7 +67,10 @@ describe('transport catalogue', () => {
 
 	it('guesses a category for a typed route', () => {
 		expect(guessCategory('Madinah Ziyarat')).toBe('Ziyarat');
-		expect(guessCategory('Makkah → Madinah → Jeddah')).toBe('Complete trip');
+		expect(guessCategory('Jeddah Airport → Makkah Hotel → Madinah Hotel → Madinah Airport')).toBe('Complete trip');
+		expect(guessCategory('Madinah Airport → Madinah Hotel → Makkah Hotel → Jeddah Airport')).toBe('Complete trip');
+		expect(guessCategory('Makkah → Madinah → Jeddah')).toBe('Multi-stop');
+		expect(guessCategory('Makkah → Madinah → Makkah')).toBe('Multi-stop');
 		expect(guessCategory('Makkah → Jeddah')).toBe('Airport');
 		expect(guessCategory('Makkah → Madinah')).toBe('City to city');
 		expect(guessCategory('Taif tour')).toBe('Other');
@@ -116,7 +119,7 @@ describe('planTransportSave', () => {
 			'2026-12-17'
 		);
 		expect(p.newVehicles).toEqual(['Hiace']);
-		expect(p.newRoutes).toEqual([{ name: 'Makkah → Taif → Makkah', category: 'Complete trip' }]);
+		expect(p.newRoutes).toEqual([{ name: 'Makkah → Taif → Makkah', category: 'Multi-stop' }]);
 		expect(p.rates).toHaveLength(3);
 	});
 

@@ -9,8 +9,10 @@ import {
 } from './types';
 
 // Transport catalogue logic. Pure — no I/O — so it is unit tested.
-// A route is either one leg (Jeddah → Makkah) or a complete trip
-// (Makkah → Madinah → Makkah) priced as one amount per vehicle.
+// A route is one leg (Jeddah → Makkah), a complete trip — airport to airport
+// through both cities' hotels (Jeddah Airport → Makkah Hotel → Madinah Hotel →
+// Madinah Airport) — or another multi-stop route (Makkah → Madinah → Makkah).
+// Trips and multi-stop routes are priced as one amount per vehicle.
 
 /** Compare names loosely: case, spacing and "->" vs "→" don't matter. */
 export function nameKey(name: string): string {
@@ -31,11 +33,23 @@ export function routeStops(name: string): string[] {
 		.filter(Boolean);
 }
 
+/**
+ * A complete trip: airport to airport with the stops in between, e.g.
+ * Jeddah Airport → Makkah Hotel → Madinah Hotel → Madinah Airport.
+ */
+export function isCompleteTrip(name: string): boolean {
+	const stops = routeStops(name);
+	return (
+		stops.length >= 3 && /airport/i.test(stops[0] ?? '') && /airport/i.test(stops.at(-1) ?? '')
+	);
+}
+
 /** Best-guess category for a route typed in the builder (staff can change it). */
 export function guessCategory(name: string): TransportRouteCategory {
 	if (/ziyarat/i.test(name)) return 'Ziyarat';
 	const stops = routeStops(name);
-	if (stops.length >= 3) return 'Complete trip';
+	if (isCompleteTrip(name)) return 'Complete trip';
+	if (stops.length >= 3) return 'Multi-stop';
 	if (/airport|jeddah/i.test(name)) return 'Airport';
 	if (stops.length === 2) return 'City to city';
 	return 'Other';

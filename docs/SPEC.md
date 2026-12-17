@@ -103,9 +103,14 @@ Reads from **Daily Rates**.
   default check-in = today + 1 month). `hotel = room rate × nights × rooms`.
 - **Transport — SAR, per vehicle:** `transport = vehicle rate × vehicles`. Priced from
   a **vehicles × routes rate grid** (Rates → Transfer; `transport_vehicles`,
-  `transport_routes`, `transport_rates`). A route is one leg (Jeddah → Makkah) or a
-  **complete trip** (Makkah → Madinah → Makkah) with **one price for the whole trip**.
-  Routes are grouped: Airport · City to city · Complete trip · Ziyarat · Other.
+  `transport_routes`, `transport_rates`). A route is one leg (Jeddah → Makkah), a
+  **complete trip** — airport to airport through both cities' hotels, at **one price
+  for the whole trip**:
+  Jeddah Airport → Makkah Hotel → Madinah Hotel → Madinah Airport ·
+  Madinah Airport → Madinah Hotel → Makkah Hotel → Jeddah Airport ·
+  Jeddah Airport → Makkah Hotel → Madinah Hotel → Jeddah Airport —
+  or another **multi-stop** route (Makkah → Madinah → Makkah), also one price.
+  Routes are grouped: Airport · City to city · Complete trip · Multi-stop · Ziyarat · Other.
   In the builder: pick vehicle → route (grouped, showing that vehicle's price) →
   price fills in (editable). Cost / vendor / currency / drop-off sit under "More
   details". **Driver name + number** per transport line (up front at Booking;

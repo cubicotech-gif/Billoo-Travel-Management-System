@@ -4,7 +4,7 @@
 	import { formatAmount } from '$lib/money';
 	import VendorPicker from '$features/vendors/VendorPicker.svelte';
 	import { rateAgeDays, isRateValid } from '$features/rates/validity';
-	import { findByName, groupRoutes, hasSellingPrice, rateFor, routeStops, sortedVehicles } from '$features/transport/catalogue';
+	import { findByName, groupRoutes, guessCategory, hasSellingPrice, rateFor, routeStops, sortedVehicles } from '$features/transport/catalogue';
 	import type { TransportCatalogue } from '$features/transport/types';
 	import type { TransferForm } from './edit-map';
 
@@ -41,6 +41,8 @@
 	const cur = $derived(transfer.currency);
 	const margin = $derived(Number(transfer.sell) - Number(transfer.cost));
 	const stops = $derived(routeStops(transfer.route));
+	// The grid's category for a known route; a typed one is guessed from its name.
+	const category = $derived(route?.category ?? (transfer.route.trim() ? guessCategory(transfer.route) : null));
 
 	/** Fill cost / sell / currency / vendor from the grid when this cell has a rate. */
 	function applyRate() {
@@ -123,8 +125,10 @@
 	</div>
 
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-		{#if stops.length >= 3}
-			<span class="rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700">Complete trip · {stops.length} stops · one price</span>
+		{#if category === 'Complete trip'}
+			<span class="rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700">Complete trip · airport to airport · one price</span>
+		{:else if stops.length >= 3}
+			<span class="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-600">Multi-stop · {stops.length} stops · one price</span>
 		{/if}
 		{#if transfer.vehicle.trim() && transfer.route.trim()}
 			{#if rate}
