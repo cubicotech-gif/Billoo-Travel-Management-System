@@ -4,7 +4,7 @@
 	import { formatAmount } from '$lib/money';
 	import VendorPicker from '$features/vendors/VendorPicker.svelte';
 	import { rateAgeDays, isRateValid } from '$features/rates/validity';
-	import { findByName, groupRoutes, rateFor, routeStops, sortedVehicles } from '$features/transport/catalogue';
+	import { findByName, groupRoutes, hasSellingPrice, rateFor, routeStops, sortedVehicles } from '$features/transport/catalogue';
 	import type { TransportCatalogue } from '$features/transport/types';
 	import type { TransferForm } from './edit-map';
 
@@ -49,7 +49,8 @@
 		const found = rateFor(catalogue.rates, v?.id, r?.id);
 		if (!found) return;
 		transfer.cost = Number(found.cost_price);
-		transfer.sell = Number(found.selling_price);
+		// No selling price in the grid yet: start from cost and warn (see below).
+		transfer.sell = hasSellingPrice(found) ? Number(found.selling_price) : Number(found.cost_price);
 		transfer.currency = found.currency;
 		if (found.vendor_id) transfer.vendorId = found.vendor_id;
 	}
@@ -70,7 +71,10 @@
 	/** "Makkah → Madinah — SAR 300" when the chosen vehicle has a rate on it. */
 	function routeOption(id: string, name: string): string {
 		const r = rateFor(catalogue.rates, vehicle?.id, id);
-		return r ? `${name} — ${formatAmount(Number(r.selling_price), r.currency)}` : name;
+		if (!r) return name;
+		return hasSellingPrice(r)
+			? `${name} — ${formatAmount(Number(r.selling_price), r.currency)}`
+			: `${name} — cost ${formatAmount(Number(r.cost_price), r.currency)}`;
 	}
 
 	const selectCls =
@@ -124,8 +128,11 @@
 		{/if}
 		{#if transfer.vehicle.trim() && transfer.route.trim()}
 			{#if rate}
+				{#if !hasSellingPrice(rate)}
+					<span class="font-medium text-amber-600">No selling price in the grid yet — price shown is cost; enter your price (it's saved to the grid).</span>
+				{/if}
 				<span>
-					Grid rate {formatAmount(Number(rate.selling_price), rate.currency)} (cost {Number(rate.cost_price).toLocaleString('en-US')})
+					Grid {hasSellingPrice(rate) ? `rate ${formatAmount(Number(rate.selling_price), rate.currency)} (cost ${Number(rate.cost_price).toLocaleString('en-US')})` : `cost ${formatAmount(Number(rate.cost_price), rate.currency)}`}
 					{#if isRateValid(rate.rate_date)}
 						· {rateAgeDays(rate.rate_date) === 0 ? 'today' : `${rateAgeDays(rate.rate_date)}d old`}
 					{:else}

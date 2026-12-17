@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { Pencil, Plus, AlertTriangle } from 'lucide-svelte';
-	import { Button } from '$ui';
+	import { Pencil, Plus, AlertTriangle, Wand2 } from 'lucide-svelte';
+	import { Button, Input, Modal, Select } from '$ui';
 	import { formatAmount } from '$lib/money';
 	import { isRateValid, RATE_VALIDITY_DAYS } from '$features/rates/validity';
 	import { useTransportCatalogue } from './queries';
-	import { groupRoutes, rateFor, sortedVehicles } from './catalogue';
+	import { groupRoutes, hasSellingPrice, markupPrice, rateFor, sortedVehicles } from './catalogue';
+	import { useUpsertTransportRate } from './queries';
 	import type { TransportRate, TransportRoute, TransportVehicle } from './types';
 	import TransportRateModal from './TransportRateModal.svelte';
 	import TransportItemModal from './TransportItemModal.svelte';
@@ -37,6 +38,36 @@
 		item = it;
 		itemOpen = true;
 	}
+	// Rates still without a selling price (the seeded list is cost only).
+	const unpriced = $derived(cat.rates.filter((r) => !hasSellingPrice(r)));
+	const upsert = useUpsertTransportRate();
+	let fillOpen = $state(false);
+	let fillAmount = $state<number | string>(50);
+	let fillMode = $state('amount');
+	let filling = $state(false);
+	async function fillMissing() {
+		const amount = Number(fillAmount) || 0;
+		const mode = fillMode === 'percent' ? 'percent' : 'amount';
+		filling = true;
+		try {
+			for (const r of unpriced) {
+				await $upsert.mutateAsync({
+					vehicle_id: r.vehicle_id,
+					route_id: r.route_id,
+					vendor_id: r.vendor_id,
+					currency: r.currency,
+					cost_price: Number(r.cost_price),
+					selling_price: markupPrice(Number(r.cost_price), amount, mode),
+					rate_date: r.rate_date,
+					note: r.note
+				});
+			}
+			fillOpen = false;
+		} finally {
+			filling = false;
+		}
+	}
+
 	const nextOrder = $derived(
 		Math.max(0, ...(itemKind === 'vehicle' ? cat.vehicles : cat.routes).map((x) => x.sort_order)) + 1
 	);
@@ -52,6 +83,9 @@
 			<label class="flex items-center gap-1.5 text-xs text-slate-500">
 				<input type="checkbox" bind:checked={showHidden} class="rounded border-slate-300" /> Show hidden ({hiddenCount})
 			</label>
+		{/if}
+		{#if unpriced.length > 0}
+			<Button size="sm" variant="secondary" onclick={() => (fillOpen = true)}><Wand2 class="h-4 w-4" /> Fill missing prices ({unpriced.length})</Button>
 		{/if}
 		<Button size="sm" variant="secondary" onclick={() => openItem('route', null)}><Plus class="h-4 w-4" /> Route / trip</Button>
 		<Button size="sm" onclick={() => openItem('vehicle', null)}><Plus class="h-4 w-4" /> Vehicle</Button>
@@ -109,9 +143,9 @@
 										>
 											{#if rate}
 												{@const fresh = isRateValid(rate.rate_date)}
-												<div class="flex items-center justify-center gap-1 font-semibold text-slate-800">
+												<div class="flex items-center justify-center gap-1 font-semibold {hasSellingPrice(rate) ? 'text-slate-800' : 'text-amber-600'}">
 													{#if rate.note}<span title={rate.note}><AlertTriangle class="h-3.5 w-3.5 text-amber-500" /></span>{/if}
-													{formatAmount(Number(rate.selling_price), rate.currency)}
+													{hasSellingPrice(rate) ? formatAmount(Number(rate.selling_price), rate.currency) : 'set price'}
 												</div>
 												<div class="text-[10px] {fresh ? 'text-slate-400' : 'text-amber-600'}">
 													cost {Number(rate.cost_price).toLocaleString('en-US')}{fresh ? '' : ' · stale'}
@@ -133,6 +167,27 @@
 		<AlertTriangle class="inline h-3 w-3 text-amber-500" /> = a rate with a note (e.g. "Check rate"). Stale = older than {RATE_VALIDITY_DAYS} days.
 	</p>
 {/if}
+
+<Modal open={fillOpen} onClose={() => (fillOpen = false)} title="Fill missing selling prices">
+	<div class="space-y-4">
+		<p class="text-sm text-slate-600">
+			{unpriced.length} rate{unpriced.length === 1 ? '' : 's'} have a cost but no selling price yet. Set each one's
+			selling price to cost plus:
+		</p>
+		<div class="grid grid-cols-2 gap-3">
+			<Input label="Markup" type="number" min="0" step="0.01" bind:value={fillAmount} />
+			<Select label="As" bind:value={fillMode} options={[{ value: 'amount', label: 'SAR per vehicle' }, { value: 'percent', label: '% of cost' }]} />
+		</div>
+		<p class="text-xs text-slate-400">
+			e.g. cost SAR 300 → SAR {markupPrice(300, Number(fillAmount) || 0, fillMode === 'percent' ? 'percent' : 'amount').toLocaleString('en-US')}.
+			Rates that already have a selling price are not changed; you can still edit any cell afterwards.
+		</p>
+		<div class="flex justify-end gap-2">
+			<Button type="button" variant="secondary" onclick={() => (fillOpen = false)}>Cancel</Button>
+			<Button type="button" onclick={fillMissing} disabled={filling}>{filling ? 'Saving…' : 'Fill prices'}</Button>
+		</div>
+	</div>
+</Modal>
 
 <TransportRateModal open={cellOpen} vehicle={cell?.vehicle ?? null} route={cell?.route ?? null} rate={cell?.rate ?? null} onClose={() => (cellOpen = false)} />
 <TransportItemModal open={itemOpen} kind={itemKind} {item} {nextOrder} onClose={() => (itemOpen = false)} />

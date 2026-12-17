@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	findByName,
+	hasSellingPrice,
+	markupPrice,
 	groupRoutes,
 	guessCategory,
 	planTransportSave,
@@ -130,5 +132,18 @@ describe('planTransportSave', () => {
 		);
 		expect(p.rates).toHaveLength(0);
 		expect(p.newVehicles).toHaveLength(0);
+	});
+});
+
+describe('selling prices', () => {
+	it('treats a zero selling price as not set', () => {
+		expect(hasSellingPrice({ selling_price: 0 })).toBe(false);
+		expect(hasSellingPrice({ selling_price: 350 })).toBe(true);
+	});
+
+	it('adds a fixed or percentage markup to cost', () => {
+		expect(markupPrice(300, 50, 'amount')).toBe(350);
+		expect(markupPrice(250, 10, 'percent')).toBe(275);
+		expect(markupPrice(333.33, 15, 'percent')).toBe(383.33);
 	});
 });

@@ -110,7 +110,10 @@ Reads from **Daily Rates**.
   price fills in (editable). Cost / vendor / currency / drop-off sit under "More
   details". **Driver name + number** per transport line (up front at Booking;
   printed on the voucher). Typed vehicles / routes and new or changed prices are
-  added to the grid on save (one rate per cell, 3-day validity).
+  added to the grid on save (one rate per cell, 3-day validity). The seeded list
+  is **cost**; selling price 0 = "not set" (grid shows "set price", the builder
+  starts from cost and warns). "Fill missing prices" sets cost + a markup (SAR
+  or %) on every unpriced cell.
 - **Visa — SAR:** `persons = adults + children + infants` (infant = adult rate);
   `visa = rate × persons`.
 - **Tickets — PKR (no ROE):** adult fare from rates; child & infant entered

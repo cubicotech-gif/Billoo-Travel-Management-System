@@ -65,9 +65,10 @@ CREATE TRIGGER update_transport_rates_updated_at BEFORE UPDATE ON public.transpo
 	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- ---------------------------------------------------------------------------
--- Seed: the agency's current rate list (SAR, per vehicle). Entered as both
--- cost and selling price — set the selling price on the Rates page. Rates
--- marked "Check rate" were flagged as uncertain.
+-- Seed: the agency's current rate list (SAR, per vehicle) — these are our COST
+-- prices. Selling price starts at 0 = "not set": set it on the Rates page
+-- (cell by cell, or "Fill missing prices" with a markup). Rates marked
+-- "Check rate" were flagged as uncertain.
 -- ---------------------------------------------------------------------------
 INSERT INTO public.transport_vehicles (name, seats, sort_order) VALUES
 	('Small Car', 4, 1),
@@ -95,32 +96,32 @@ ON CONFLICT DO NOTHING;
 INSERT INTO public.transport_rates (vehicle_id, route_id, cost_price, selling_price, note)
 SELECT v.id, r.id, s.cost, s.sell, s.note
 FROM (VALUES
-	('Small Car', 'Makkah → Madinah', 300, 300, NULL),
-	('Small Car', 'Makkah → Madinah → Makkah', 300, 300, NULL),
-	('Small Car', 'Makkah → Jeddah → Makkah', 150, 150, NULL),
-	('Small Car', 'Makkah Ziyarat', 150, 150, NULL),
-	('Small Car', 'Madinah Ziyarat', 150, 150, NULL),
-	('HiAce', 'Makkah → Jeddah', 250, 300, 'Check rate (listed as 250 / 300)'),
-	('HiAce', 'Makkah → Madinah → Jeddah', 500, 500, NULL),
-	('HiAce', 'Makkah Ziyarat', 250, 250, NULL),
-	('HiAce', 'Madinah Airport → Hotel', 200, 200, NULL),
-	('HiAce', 'Madinah Hotel → Airport', 250, 250, NULL),
-	('Staria', 'Jeddah → Makkah', 250, 250, NULL),
-	('Staria', 'Makkah → Madinah → Makkah', 400, 400, NULL),
-	('Staria', 'Makkah Ziyarat', 200, 200, NULL),
-	('Staria', 'Madinah Ziyarat', 200, 200, NULL),
-	('Staria', 'Madinah Airport → Hotel', 100, 100, NULL),
-	('Coaster', 'Makkah → Madinah', 750, 750, NULL),
-	('Coaster', 'Madinah → Makkah', 750, 750, NULL),
-	('Coaster', 'Makkah → Jeddah', 350, 350, NULL),
-	('Coaster', 'Makkah Ziyarat', 350, 350, NULL),
-	('Coaster', 'Madinah Ziyarat', 350, 350, NULL),
-	('GMC', 'Makkah → Madinah', 700, 700, NULL),
-	('GMC', 'Madinah → Makkah → Jeddah', 700, 700, NULL),
-	('GMC', 'Madinah Airport → Hotel', 250, 250, NULL),
-	('GMC', 'Madinah Hotel → Airport', 200, 200, NULL),
-	('GMC', 'Makkah Ziyarat', 350, 350, 'Check rate'),
-	('GMC', 'Madinah Ziyarat', 350, 350, 'Check rate')
+	('Small Car', 'Makkah → Madinah', 300, 0, NULL),
+	('Small Car', 'Makkah → Madinah → Makkah', 300, 0, NULL),
+	('Small Car', 'Makkah → Jeddah → Makkah', 150, 0, NULL),
+	('Small Car', 'Makkah Ziyarat', 150, 0, NULL),
+	('Small Car', 'Madinah Ziyarat', 150, 0, NULL),
+	('HiAce', 'Makkah → Jeddah', 300, 0, 'Check cost (listed as 250 / 300)'),
+	('HiAce', 'Makkah → Madinah → Jeddah', 500, 0, NULL),
+	('HiAce', 'Makkah Ziyarat', 250, 0, NULL),
+	('HiAce', 'Madinah Airport → Hotel', 200, 0, NULL),
+	('HiAce', 'Madinah Hotel → Airport', 250, 0, NULL),
+	('Staria', 'Jeddah → Makkah', 250, 0, NULL),
+	('Staria', 'Makkah → Madinah → Makkah', 400, 0, NULL),
+	('Staria', 'Makkah Ziyarat', 200, 0, NULL),
+	('Staria', 'Madinah Ziyarat', 200, 0, NULL),
+	('Staria', 'Madinah Airport → Hotel', 100, 0, NULL),
+	('Coaster', 'Makkah → Madinah', 750, 0, NULL),
+	('Coaster', 'Madinah → Makkah', 750, 0, NULL),
+	('Coaster', 'Makkah → Jeddah', 350, 0, NULL),
+	('Coaster', 'Makkah Ziyarat', 350, 0, NULL),
+	('Coaster', 'Madinah Ziyarat', 350, 0, NULL),
+	('GMC', 'Makkah → Madinah', 700, 0, NULL),
+	('GMC', 'Madinah → Makkah → Jeddah', 700, 0, NULL),
+	('GMC', 'Madinah Airport → Hotel', 250, 0, NULL),
+	('GMC', 'Madinah Hotel → Airport', 200, 0, NULL),
+	('GMC', 'Makkah Ziyarat', 350, 0, 'Check rate'),
+	('GMC', 'Madinah Ziyarat', 350, 0, 'Check rate')
 ) AS s(vehicle, route, cost, sell, note)
 JOIN public.transport_vehicles v ON lower(v.name) = lower(s.vehicle)
 JOIN public.transport_routes r ON lower(r.name) = lower(s.route)

@@ -1,3 +1,4 @@
+import { add, money, multiply, toNumber } from '$lib/money';
 import { isRateValid } from '$features/rates/validity';
 import {
 	ROUTE_CATEGORIES,
@@ -81,6 +82,20 @@ export function rateByNames(
 	route: string
 ): TransportRate | undefined {
 	return rateFor(cat.rates, findByName(cat.vehicles, vehicle)?.id, findByName(cat.routes, route)?.id);
+}
+
+// --- Selling prices ----------------------------------------------------------
+
+/** A rate's selling price is "not set" (0) until staff price it. */
+export function hasSellingPrice(rate: Pick<TransportRate, 'selling_price'>): boolean {
+	return Number(rate.selling_price) > 0;
+}
+
+/** Cost plus a markup: a fixed amount, or a percentage of cost (to the halala). */
+export function markupPrice(cost: number, amount: number, mode: 'amount' | 'percent'): number {
+	const c = money(cost, 'SAR');
+	const extra = mode === 'percent' ? multiply(c, amount / 100) : money(amount, 'SAR');
+	return toNumber(add(c, extra));
 }
 
 // --- Smart auto-save -----------------------------------------------------
