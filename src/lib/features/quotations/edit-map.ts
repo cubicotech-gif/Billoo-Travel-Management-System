@@ -47,30 +47,6 @@ export function roomLabelFromEnum(rt: string | null): string {
 	}
 }
 
-export const VEHICLES = ['4-seater', '7-seater', '14-seater', '50-seater', 'Custom'];
-// Named airports (Jeddah vs Madinah) so a route reads unambiguously on the quote.
-export const ROUTES = [
-	'Jeddah Airport → Makkah',
-	'Makkah → Madinah',
-	'Madinah → Madinah Airport',
-	'Madinah Airport → Madinah',
-	'Madinah → Makkah',
-	'Makkah → Jeddah Airport',
-	'Jeddah Airport → Madinah',
-	'Makkah → Madinah Airport',
-	'Madinah → Jeddah Airport',
-	'Custom'
-];
-
-// One-tap full-transport chains. Picking one fills the transfer list with its
-// legs (vehicle/price still entered per leg). Covers the common arrival/return
-// airport combinations agents quote most.
-export const TRANSFER_PRESETS: { label: string; routes: string[] }[] = [
-	{ label: 'Jeddah in → Madinah out', routes: ['Jeddah Airport → Makkah', 'Makkah → Madinah', 'Madinah → Madinah Airport'] },
-	{ label: 'Madinah in → Jeddah out', routes: ['Madinah Airport → Madinah', 'Madinah → Makkah', 'Makkah → Jeddah Airport'] },
-	{ label: 'Round-trip via Jeddah', routes: ['Jeddah Airport → Makkah', 'Makkah → Madinah', 'Madinah → Jeddah Airport'] }
-];
-
 // Common air-ticket routings (incl. multi-city). Chips that fill the route field.
 export const AIRLINE_ROUTES = [
 	'KHI → JED → KHI',
@@ -145,12 +121,16 @@ export interface HotelForm extends BookedFields {
 	breakfastCost: number;
 	breakfastSell: number;
 }
+/**
+ * One transport line: a vehicle on a route. The route is a single leg or a
+ * complete trip (one price for the whole trip). Both are plain names, matched
+ * against the transport catalogue (Rates → Transfer) — a typed name that isn't
+ * in the catalogue is added to it when the quote is saved. Driver name / number
+ * ride on the booked fields (contactPerson / contactNumber).
+ */
 export interface TransferForm extends BookedFields {
-	sel: string; // '' (custom) | a saved transfer rate id
 	vehicle: string;
-	customVehicle: string;
 	route: string;
-	customRoute: string;
 	date: string; // pick-up date (for the confirmation voucher), '' = none
 	pickupTime: string; // pick-up time (HH:MM), '' = none
 	dropoffDate: string; // drop-off date, '' = none
@@ -225,7 +205,11 @@ export interface BuilderForm {
 
 export const newRoom = (): RoomRow => ({ rt: 'Double', customLabel: '', occupancy: 2, qty: 1, cost: 0, sell: 0 });
 export const blankHotel = (city = ''): HotelForm => ({ id: uid(), hotelId: '', city, currency: 'SAR', sel: '', name: '', vendorId: '', mealPlan: 'RO', checkIn: '', checkOut: '', nights: 0, lockCheckIn: false, parallel: false, rooms: [newRoom()], breakfastMode: 'none', breakfastPersons: 0, breakfastCost: 0, breakfastSell: 0, ...blankBooked() });
-export const newTransfer = (): TransferForm => ({ sel: '', vehicle: '7-seater', customVehicle: '', route: 'Jeddah Airport → Makkah', customRoute: '', date: '', pickupTime: '', dropoffDate: '', dropoffTime: '', currency: 'SAR', vendorId: '', cost: 0, sell: 0, vehicles: 1, ...blankBooked() });
+export const newTransfer = (): TransferForm => ({ vehicle: '', route: '', date: '', pickupTime: '', dropoffDate: '', dropoffTime: '', currency: 'SAR', vendorId: '', cost: 0, sell: 0, vehicles: 1, ...blankBooked() });
+/** A transport card the user has actually filled in (an untouched blank card is ignored). */
+export function isTransferUsed(t: Pick<TransferForm, 'vehicle' | 'route' | 'cost' | 'sell'>): boolean {
+	return !!(t.vehicle.trim() || t.route.trim() || Number(t.cost) || Number(t.sell));
+}
 export const blankVisa = (): VisaForm => ({ type: 'Umrah', otherLabel: '', currency: 'SAR', vendorId: '', cost: 0, sell: 0, persons: 0, ...blankBooked() });
 export const blankOtherService = (): OtherServiceForm => ({ label: '', currency: 'PKR', vendorId: '', cost: 0, sell: 0, qty: 1, ...blankBooked() });
 export const newFareTier = (cost = 0, sell = 0, count = 0): FareTierRow => ({ count, cost, sell });
@@ -342,14 +326,9 @@ export function quotationToForm(q: Quotation, lines: QuotationLine[]): BuilderFo
 				sell: Number(l.unit_sell)
 			});
 		} else if (l.line_type === 'transfer') {
-			const veh = pick(s(meta, 'vehicle_type'), VEHICLES);
-			const rt = pick(s(meta, 'route') || l.label, ROUTES);
 			transfers.push({
-				sel: '',
-				vehicle: veh.choice,
-				customVehicle: veh.custom,
-				route: rt.choice,
-				customRoute: rt.custom,
+				vehicle: s(meta, 'vehicle_type'),
+				route: s(meta, 'route') || l.label,
 				date: s(meta, 'date'),
 				pickupTime: s(meta, 'pickup_time'),
 				dropoffDate: s(meta, 'dropoff_date'),

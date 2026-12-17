@@ -97,6 +97,9 @@ export interface QuotePpSplit {
 	infant: number | null;
 }
 
+/** transport_routes.category — how routes are grouped in the picker and rate grid. */
+export type TransportRouteCategory = 'Airport' | 'City to city' | 'Complete trip' | 'Ziyarat' | 'Other';
+
 export interface CityBlock {
 	city: string;
 	arrival_date: string | null;
@@ -1253,6 +1256,74 @@ export interface Database {
 					notes?: string | null;
 				};
 				Update: Partial<Database['public']['Tables']['hajj_proposals']['Insert']>;
+				Relationships: [];
+			};
+			transport_vehicles: {
+				Row: {
+					id: string;
+					name: string;
+					seats: number | null;
+					sort_order: number;
+					active: boolean;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					name: string;
+					seats?: number | null;
+					sort_order?: number;
+					active?: boolean;
+				};
+				Update: Partial<Database['public']['Tables']['transport_vehicles']['Insert']>;
+				Relationships: [];
+			};
+			transport_routes: {
+				Row: {
+					id: string;
+					name: string;
+					category: TransportRouteCategory;
+					sort_order: number;
+					active: boolean;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					name: string;
+					category?: TransportRouteCategory;
+					sort_order?: number;
+					active?: boolean;
+				};
+				Update: Partial<Database['public']['Tables']['transport_routes']['Insert']>;
+				Relationships: [];
+			};
+			transport_rates: {
+				Row: {
+					id: string;
+					vehicle_id: string;
+					route_id: string;
+					vendor_id: string | null;
+					currency: 'SAR' | 'USD' | 'PKR';
+					cost_price: number;
+					selling_price: number;
+					rate_date: string;
+					note: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					vehicle_id: string;
+					route_id: string;
+					vendor_id?: string | null;
+					currency?: 'SAR' | 'USD' | 'PKR';
+					cost_price?: number;
+					selling_price?: number;
+					rate_date?: string;
+					note?: string | null;
+				};
+				Update: Partial<Database['public']['Tables']['transport_rates']['Insert']>;
 				Relationships: [];
 			};
 			hajj_vendor_payments: {

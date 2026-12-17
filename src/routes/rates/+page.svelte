@@ -11,6 +11,7 @@
 	import { isRateValid, RATE_VALIDITY_DAYS } from '$features/rates/validity';
 	import RateModal from '$features/rates/RateModal.svelte';
 	import HotelRatesPanel from '$features/rates/HotelRatesPanel.svelte';
+	import TransportRatesPanel from '$features/transport/TransportRatesPanel.svelte';
 
 	const rates = useRates();
 	const vendors = useVendors();
@@ -20,8 +21,9 @@
 	const client = useQueryClient();
 
 	let bulkOpen = $state(false);
-	// Hotels live as rate observations now; rate_cards only cover these services.
-	const CARD_KEYS: RateItemType[] = ['transfer', 'visa', 'airline'];
+	// Hotels live as rate observations and transfers in the transport grid now;
+	// rate_cards only cover these services.
+	const CARD_KEYS: RateItemType[] = ['visa', 'airline'];
 
 	async function importRates(rows: string[][]): Promise<number> {
 		const toInsert = rows
@@ -147,7 +149,7 @@
 			</button>
 		{/each}
 	</div>
-	{#if activeType !== 'hotel'}
+	{#if activeType !== 'hotel' && activeType !== 'transfer'}
 		<div class="flex gap-2">
 			<Button size="sm" variant="secondary" onclick={() => (bulkOpen = true)}><Upload class="h-4 w-4" /> Bulk import</Button>
 			<Button size="sm" onclick={openAdd}><Plus class="h-4 w-4" /> Add {config.label} rate</Button>
@@ -157,6 +159,8 @@
 
 {#if activeType === 'hotel'}
 	<HotelRatesPanel />
+{:else if activeType === 'transfer'}
+	<TransportRatesPanel />
 {:else if $rates.isLoading}
 	<p class="text-slate-400">Loading…</p>
 {:else if $rates.isError}
@@ -230,7 +234,7 @@
 	open={bulkOpen}
 	onClose={() => (bulkOpen = false)}
 	title="Bulk import rates"
-	columns={['Type (transfer/visa/airline)', 'Name', 'City', 'Cost', 'Sell']}
-	example={'transfer\tSedan\t\t300\t380\nvisa\tUmrah\t\t0\t0\nairline\tSaudia\t\t150000\t180000'}
+	columns={['Type (visa/airline)', 'Name', 'City', 'Cost', 'Sell']}
+	example={'visa\tUmrah\t\t0\t0\nairline\tSaudia\t\t150000\t180000'}
 	onImport={importRates}
 />

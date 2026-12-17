@@ -1904,3 +1904,54 @@ ALTER TABLE public.quotations ADD CONSTRAINT quotations_price_modes_check
 		cardinality(price_modes) > 0
 		AND price_modes <@ ARRAY['total', 'per_head', 'by_type']::TEXT[]
 	);
+
+-- Transport catalogue (vehicles × routes rate grid) — 20260644
+CREATE TABLE IF NOT EXISTS public.transport_vehicles (
+	id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+	name TEXT NOT NULL CHECK (length(btrim(name)) > 0),
+	seats INTEGER CHECK (seats IS NULL OR seats > 0),
+	sort_order INTEGER NOT NULL DEFAULT 0,
+	active BOOLEAN NOT NULL DEFAULT TRUE,
+	created_at TIMESTAMPTZ DEFAULT NOW(),
+	updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_transport_vehicles_name
+	ON public.transport_vehicles (lower(btrim(name)));
+
+CREATE TABLE IF NOT EXISTS public.transport_routes (
+	id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+	name TEXT NOT NULL CHECK (length(btrim(name)) > 0),
+	category TEXT NOT NULL DEFAULT 'Other'
+		CHECK (category IN ('Airport', 'City to city', 'Complete trip', 'Ziyarat', 'Other')),
+	sort_order INTEGER NOT NULL DEFAULT 0,
+	active BOOLEAN NOT NULL DEFAULT TRUE,
+	created_at TIMESTAMPTZ DEFAULT NOW(),
+	updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_transport_routes_name
+	ON public.transport_routes (lower(btrim(name)));
+
+CREATE TABLE IF NOT EXISTS public.transport_rates (
+	id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+	vehicle_id UUID NOT NULL REFERENCES public.transport_vehicles(id) ON DELETE CASCADE,
+	route_id UUID NOT NULL REFERENCES public.transport_routes(id) ON DELETE CASCADE,
+	vendor_id UUID REFERENCES public.vendors(id) ON DELETE SET NULL,
+	currency TEXT NOT NULL DEFAULT 'SAR' CHECK (currency IN ('SAR', 'USD', 'PKR')),
+	cost_price NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (cost_price >= 0),
+	selling_price NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (selling_price >= 0),
+	rate_date DATE NOT NULL DEFAULT CURRENT_DATE,
+	note TEXT,
+	created_at TIMESTAMPTZ DEFAULT NOW(),
+	updated_at TIMESTAMPTZ DEFAULT NOW(),
+	UNIQUE (vehicle_id, route_id)
+);
+
+DROP TRIGGER IF EXISTS update_transport_vehicles_updated_at ON public.transport_vehicles;
+CREATE TRIGGER update_transport_vehicles_updated_at BEFORE UPDATE ON public.transport_vehicles
+	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_transport_routes_updated_at ON public.transport_routes;
+CREATE TRIGGER update_transport_routes_updated_at BEFORE UPDATE ON public.transport_routes
+	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_transport_rates_updated_at ON public.transport_rates;
+CREATE TRIGGER update_transport_rates_updated_at BEFORE UPDATE ON public.transport_rates
+	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

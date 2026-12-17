@@ -19,7 +19,7 @@
 	import { useQueryDetail, useSetQueryStatus, useUpdateQuery } from '$features/queries/queries';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { useRates, useLatestRoe } from '$features/rates/queries';
-	import { latestRates, transferRateOptions } from '$features/rates/types';
+	import { latestRates } from '$features/rates/types';
 	import { latestHotelRoomRates } from '$features/rates/observations';
 	import { useAllObservations } from '$features/rates/queries';
 	import { rateAgeDays } from '$features/rates/validity';
@@ -60,9 +60,6 @@
 		OTHER,
 		ROOM_TYPES,
 		OCCUPANCY,
-		VEHICLES,
-		ROUTES,
-		TRANSFER_PRESETS,
 		AIRLINE_ROUTES,
 		newRoom,
 		newTransfer,
@@ -72,6 +69,7 @@
 		blankOtherService,
 		blankAirline,
 		blankForm,
+		isTransferUsed,
 		quotationToForm,
 		roomTypeEnum,
 		roomLabelFromEnum,
@@ -84,6 +82,10 @@
 	import RangeCalendar from './RangeCalendar.svelte';
 	import QuotationList from './QuotationList.svelte';
 	import ServiceShell from './ServiceShell.svelte';
+	import TransferCard from './TransferCard.svelte';
+	import { useTransportCatalogue } from '$features/transport/queries';
+	import { planTransportSave } from '$features/transport/catalogue';
+	import { applyTransportSave } from '$features/transport/api';
 	import { useUploadDocument, useDocuments } from '$features/documents/queries';
 	import { listDocuments } from '$features/documents/api';
 	import type { DocumentType, Document } from '$features/documents/api';
@@ -162,13 +164,9 @@
 		{ value: 'FB', label: 'FB · full board' }
 	];
 
-	const transferOpts = $derived([
-		{ value: '', label: 'Custom (type below)' },
-		...transferRateOptions(pool).map((r) => ({
-			value: r.id,
-			label: `${r.name}${r.city ? ` · ${r.city}` : ''}`
-		}))
-	]);
+	// Vehicles × routes rate grid (Rates → Transfer).
+	const transport = useTransportCatalogue();
+	const transportCat = $derived($transport.data ?? { vehicles: [], routes: [], rates: [] });
 	const airlineOpts = $derived([
 		{ value: '', label: '— none —' },
 		...pool.filter((r) => r.item_type === 'airline').map((r) => ({ value: r.id, label: r.name })),
@@ -218,10 +216,13 @@
 
 	let form = $state(blankForm());
 
+	// Transport cards the user actually filled in (an untouched blank card is ignored).
+	const usedTransfers = $derived(form.transfers.filter(isTransferUsed));
+
 	// Booking progress: how many of the live services are marked booked.
 	const services = $derived([
 		...form.hotels,
-		...form.transfers,
+		...usedTransfers,
 		...form.visas,
 		...form.otherServices,
 		...(form.airlineInclude ? [form.airline] : [])
@@ -232,7 +233,7 @@
 	// At-a-glance summary of every service and whether it's booked yet.
 	const serviceSummary = $derived([
 		...form.hotels.map((h) => ({ kind: 'Hotel', label: `${h.city || 'Hotel'}${h.name ? ` · ${h.name}` : ''}`, booked: h.booked })),
-		...form.transfers.map((t) => ({ kind: 'Transfer', label: routeLabel(t), booked: t.booked })),
+		...usedTransfers.map((t) => ({ kind: 'Transfer', label: `${routeLabel(t)} · ${vehicleLabel(t)}`, booked: t.booked })),
 		...form.visas.map((v) => ({ kind: 'Visa', label: `${v.type === 'Other' ? v.otherLabel || 'Other' : v.type || 'Umrah'} visa`, booked: v.booked })),
 		...form.otherServices.map((o) => ({ kind: 'Service', label: o.label || 'Service', booked: o.booked })),
 		...(form.airlineInclude ? [{ kind: 'Tickets', label: form.airline.name || 'Air tickets', booked: form.airline.booked }] : [])
@@ -388,27 +389,6 @@
 		return newest ? rateAgeDays(newest) : null;
 	}
 
-	function onTransferSel(t: TransferForm) {
-		if (!t.sel) return;
-		const r = rate(t.sel);
-		if (!r) return;
-		t.cost = Number(r.cost_price);
-		t.sell = Number(r.selling_price);
-		if (VEHICLES.includes(r.name)) {
-			t.vehicle = r.name;
-		} else {
-			t.vehicle = 'Custom';
-			t.customVehicle = r.name;
-		}
-		const route = r.city ?? '';
-		if (ROUTES.includes(route)) {
-			t.route = route;
-		} else if (route) {
-			t.route = 'Custom';
-			t.customRoute = route;
-		}
-	}
-
 	const stayPersons = (h: HotelForm) => personsInRooms(h.rooms.map((r) => ({ label: '', occupancy: num(r.occupancy), qty: num(r.qty), costSar: 0, sellSar: 0 })));
 	// Breakfast persons: manual override when set (>0), else room occupancy total.
 	const breakfastPersons = (h: HotelForm) => (num(h.breakfastPersons) > 0 ? num(h.breakfastPersons) : stayPersons(h));
@@ -416,25 +396,11 @@
 	function roomTypeLabel(room: ReturnType<typeof newRoom>) {
 		return room.rt === 'Custom' ? room.customLabel || 'Room' : room.rt;
 	}
-	// Fill the transfer list from a full-transport preset (one leg per route).
-	function applyTransferPreset(routes: string[]) {
-		form.transfers = routes.map((route) => {
-			const t = newTransfer();
-			if (ROUTES.includes(route)) {
-				t.route = route;
-			} else {
-				t.route = 'Custom';
-				t.customRoute = route;
-			}
-			return t;
-		});
-		dirty = true;
+	function vehicleLabel(t: TransferForm) {
+		return t.vehicle.trim() || 'Vehicle';
 	}
-	function vehicleLabel(t: ReturnType<typeof newTransfer>) {
-		return t.vehicle === 'Custom' ? t.customVehicle || 'Vehicle' : t.vehicle;
-	}
-	function routeLabel(t: ReturnType<typeof newTransfer>) {
-		return t.route === 'Custom' ? t.customRoute || 'Transfer' : t.route;
+	function routeLabel(t: TransferForm) {
+		return t.route.trim() || 'Transfer';
 	}
 
 	function hotelInput(h: HotelForm) {
@@ -477,7 +443,7 @@
 		const hotels = form.hotels
 			.map((h) => hotelInput(h))
 			.filter((h): h is NonNullable<typeof h> => h !== null);
-		const transfers = form.transfers.map((t) => ({
+		const transfers = usedTransfers.map((t) => ({
 			...bk(t),
 			vehicleType: vehicleLabel(t),
 			route: routeLabel(t),
@@ -617,7 +583,7 @@
 			visaType: form.visas.length
 				? form.visas.map((v) => (v.type === 'Other' ? v.otherLabel || 'Other' : 'Umrah')).join(' + ')
 				: null,
-			transferRoutes: form.transfers.map(routeLabel),
+			transferRoutes: usedTransfers.map(routeLabel),
 			ticketsIncluded: form.airlineInclude,
 			airlineName: form.airlineInclude ? form.airline.name || null : null,
 			airlineRoute: form.airlineInclude ? form.airline.route || null : null,
@@ -662,20 +628,6 @@
 	// Rates → Hotels), not rate cards. See buildCaptureStays / buildObservations.
 	function buildSnapshots(): RateSnapshot[] {
 		const snaps: RateSnapshot[] = [];
-		for (const t of form.transfers) {
-			if (num(t.vehicles) <= 0) continue;
-			snaps.push({
-				item_type: 'transfer',
-				name: vehicleLabel(t),
-				city: routeLabel(t),
-				occupancy: null,
-				vendor_id: t.vendorId || null,
-				currency: 'SAR',
-				unit: 'per vehicle',
-				cost_price: num(t.cost),
-				selling_price: num(t.sell)
-			});
-		}
 		if (form.airlineInclude) {
 			const a = form.airline;
 			snaps.push({
@@ -786,6 +738,25 @@
 			await client.invalidateQueries({ queryKey: ['rates'] });
 		} catch (e) {
 			console.warn('[quote] rate auto-save failed', e);
+		}
+		// Transport: typed vehicles / routes and new or changed prices go into the
+		// Rates → Transfer grid. Best-effort, never blocks the save.
+		try {
+			const plan = planTransportSave(
+				transportCat,
+				usedTransfers.map((t) => ({
+					vehicle: t.vehicle,
+					route: t.route,
+					currency: t.currency,
+					vendorId: t.vendorId || null,
+					cost: num(t.cost),
+					sell: num(t.sell)
+				}))
+			);
+			await applyTransportSave(transportCat, plan);
+			await client.invalidateQueries({ queryKey: ['transport'] });
+		} catch (e) {
+			console.warn('[quote] transport rate auto-save failed', e);
 		}
 		// Silent rate capture — must NEVER block the quotation save. Reconciles
 		// against existing observations: overlapping windows are price-refreshed and
@@ -1060,65 +1031,31 @@
 
 		<Button type="button" variant="secondary" size="sm" onclick={addStay}><Plus class="h-4 w-4" /> Add stay</Button>
 
-		{#snippet transferPresets()}
-			<div class="mb-3 flex flex-wrap items-center gap-1.5 border-b border-slate-100 pb-3">
-				<span class="text-xs font-medium text-slate-400">Full transport:</span>
-				{#each TRANSFER_PRESETS as p (p.label)}
-					<button type="button" onclick={() => applyTransferPreset(p.routes)} class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700">
-						{p.label}
-					</button>
-				{/each}
-			</div>
+		{#snippet transferBody(i: number)}
+			<TransferCard bind:transfer={form.transfers[i]!} catalogue={transportCat} {booking} onRemove={() => form.transfers.splice(i, 1)} />
 		{/snippet}
-		{#snippet transferBody(t: TransferForm, i: number)}
-			<div class="flex flex-wrap items-end gap-2">
-				<div class="w-44"><Select label="Saved rate" bind:value={t.sel} options={transferOpts} onchange={() => onTransferSel(t)} /></div>
-				<div class="w-32"><Select label="Vehicle" bind:value={t.vehicle} options={VEHICLES} /></div>
-				{#if t.vehicle === 'Custom'}<div class="w-28"><Input label="Custom" bind:value={t.customVehicle} /></div>{/if}
-				<div class="w-44"><Select label="Route" bind:value={t.route} options={ROUTES} /></div>
-				{#if t.route === 'Custom'}<div class="w-40"><Input label="Custom route" bind:value={t.customRoute} /></div>{/if}
-				<div class="w-36"><Input label="Pick-up date" type="date" bind:value={t.date} /></div>
-				<div class="w-28"><Input label="Pick-up time" type="time" bind:value={t.pickupTime} /></div>
-				<div class="w-36"><Input label="Drop-off date" type="date" bind:value={t.dropoffDate} /></div>
-				<div class="w-28"><Input label="Drop-off time" type="time" bind:value={t.dropoffTime} /></div>
-				<div class="w-20"><Select label="Cur" bind:value={t.currency} options={['SAR', 'USD', 'PKR']} /></div>
-				<div class="w-40"><VendorPicker service="Transfer" bind:value={t.vendorId} /></div>
-				<div class="w-16"><Input label="Qty" type="number" min="0" bind:value={t.vehicles} /></div>
-				<div class="w-24"><Input label="Cost" type="number" min="0" step="0.01" bind:value={t.cost} /></div>
-				<div class="w-24"><Input label="Sell" type="number" min="0" step="0.01" bind:value={t.sell} /></div>
-				<button type="button" onclick={() => form.transfers.splice(i, 1)} class="mb-1 rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Remove transfer">
-					<Trash2 class="h-4 w-4" />
-				</button>
-			</div>
-			{#if booking}
-				<!-- Transporter booking details (like the hotel HCN) — show on the voucher. -->
-				<div class="mt-2 flex flex-wrap items-end gap-2 border-t border-slate-100 pt-2">
-					<div class="w-40"><Input label="Reference no." bind:value={t.bookingRef} placeholder="Transporter ref / HCN" /></div>
-					<div class="w-44"><Input label="Contact person" bind:value={t.contactPerson} placeholder="Driver / operator" /></div>
-					<div class="w-40"><Input label="Contact number" bind:value={t.contactNumber} placeholder="Phone" /></div>
-				</div>
-			{/if}
-		{/snippet}
-
 		{#if booking}
 			<div class="space-y-2">
-				<h2 class="text-sm font-semibold uppercase tracking-wide text-slate-400">Transfers</h2>
-				{@render transferPresets()}
+				<h2 class="text-sm font-semibold uppercase tracking-wide text-slate-400">Transport</h2>
 				{#each form.transfers as t, i (i)}
 					<ServiceShell accent="transfer" title={routeLabel(t)} subtitle={vehicleLabel(t)} booked={t.booked} proof={t.proof} busy={saving} {existingDocs} onMarkBooked={() => markBooked(t)} onUnmark={() => unmarkBooked(t)} onUploadProof={(f, d) => uploadProof(t, f, d)} onLinkProof={(id) => linkProof(t, id)}>
-						{@render transferBody(t, i)}
+						{@render transferBody(i)}
 					</ServiceShell>
 				{/each}
-				<Button size="sm" variant="ghost" onclick={() => form.transfers.push(newTransfer())}><Plus class="h-4 w-4" /> Transfer</Button>
+				<Button size="sm" variant="ghost" onclick={() => form.transfers.push(newTransfer())}><Plus class="h-4 w-4" /> Transport</Button>
 			</div>
 		{:else}
-			<Card title="Transfers (SAR · per vehicle)">
-				{@render transferPresets()}
-				<div class="space-y-2">
-					{#each form.transfers as t, i (i)}
-						{@render transferBody(t, i)}
+			<Card title="Transport (price per vehicle)">
+				<div class="space-y-3">
+					{#each form.transfers as _t, i (i)}
+						<div class="rounded-lg border border-slate-200 p-3">
+							{@render transferBody(i)}
+						</div>
 					{/each}
-					<Button size="sm" variant="ghost" onclick={() => form.transfers.push(newTransfer())}><Plus class="h-4 w-4" /> Transfer</Button>
+					<div class="flex flex-wrap items-center gap-3">
+						<Button size="sm" variant="ghost" onclick={() => form.transfers.push(newTransfer())}><Plus class="h-4 w-4" /> Transport</Button>
+						<a href="/rates" class="text-xs text-slate-400 hover:text-brand-600">Manage vehicles, routes &amp; rates →</a>
+					</div>
 				</div>
 			</Card>
 		{/if}

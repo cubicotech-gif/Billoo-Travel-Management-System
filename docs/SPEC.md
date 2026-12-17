@@ -101,7 +101,19 @@ Reads from **Daily Rates**.
 - **Hotels — SAR, per room per night:** Rooms from occupancy: `rooms = ceil(persons
   ÷ occupancy)`, editable. Nights from check-in/out (or enter nights → dates,
   default check-in = today + 1 month). `hotel = room rate × nights × rooms`.
-- **Transfer — SAR, per vehicle:** `transfer = vehicle rate × vehicles`.
+- **Transport — SAR, per vehicle:** `transport = vehicle rate × vehicles`. Priced from
+  a **vehicles × routes rate grid** (Rates → Transfer; `transport_vehicles`,
+  `transport_routes`, `transport_rates`). A route is one leg (Jeddah → Makkah) or a
+  **complete trip** (Makkah → Madinah → Makkah) with **one price for the whole trip**.
+  Routes are grouped: Airport · City to city · Complete trip · Ziyarat · Other.
+  In the builder: pick vehicle → route (grouped, showing that vehicle's price) →
+  price fills in (editable). Cost / vendor / currency / drop-off sit under "More
+  details". **Driver name + number** per transport line (up front at Booking;
+  printed on the voucher). Typed vehicles / routes and new or changed prices are
+  added to the grid on save (one rate per cell, 3-day validity). The seeded list
+  is **cost**; selling price 0 = "not set" (grid shows "set price", the builder
+  starts from cost and warns). "Fill missing prices" sets cost + a markup (SAR
+  or %) on every unpriced cell.
 - **Visa — SAR:** `persons = adults + children + infants` (infant = adult rate);
   `visa = rate × persons`.
 - **Tickets — PKR (no ROE):** adult fare from rates; child & infant entered
