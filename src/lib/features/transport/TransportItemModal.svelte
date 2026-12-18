@@ -73,7 +73,10 @@
 			</div>
 		{:else}
 			<Input label="Route or trip" bind:value={form.name} required placeholder="e.g. Makkah → Madinah → Makkah" />
-			<p class="-mt-2 text-xs text-slate-400">Use → between stops. A route with 3+ stops is a complete trip with one price for the whole trip.</p>
+			<p class="-mt-2 text-xs text-slate-400">
+				Use → between stops. A complete trip runs airport to airport through the hotels, e.g. Jeddah Airport →
+				Makkah Hotel → Madinah Hotel → Madinah Airport — one price for the whole trip.
+			</p>
 			<div class="grid grid-cols-2 gap-3">
 				<Select
 					label="Category"

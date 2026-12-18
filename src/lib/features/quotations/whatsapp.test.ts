@@ -7,7 +7,13 @@ const base: WhatsAppData = {
 	perPersonPkr: 185000,
 	label: 'Premium',
 	hotels: [
-		{ city: 'Makkah', hotel: 'Hilton Suites', roomLines: ['Quad (4) ×1'], nights: 5, breakfast: true },
+		{
+			city: 'Makkah',
+			hotel: 'Hilton Suites',
+			roomLines: ['Quad (4) ×1'],
+			nights: 5,
+			breakfast: true
+		},
 		{ city: 'Madinah', hotel: 'Anwar Al Madinah', roomLines: ['Quad (4) ×1'], nights: 4 }
 	],
 	visaType: 'Umrah',
@@ -65,7 +71,12 @@ describe('renderStructured (WhatsApp)', () => {
 	});
 
 	it('omits optional lines when absent', () => {
-		const out = renderStructured({ ...base, visaType: null, transferRoutes: [], ticketsIncluded: false });
+		const out = renderStructured({
+			...base,
+			visaType: null,
+			transferRoutes: [],
+			ticketsIncluded: false
+		});
 		expect(out).not.toContain('Visa');
 		expect(out).not.toContain('Private Transfers');
 		expect(out).not.toContain('Air Tickets');

@@ -105,8 +105,23 @@
 	// True when at least one transfer has no scheduled pick-up time — we then print
 	// the "driver will contact you" note instead of leaving pick-up blank.
 	const anyDriverCall = $derived(
-		transfers.some((t) => !str(t.meta, 'pickup_time') && !str(t.meta, 'date'))
+		transfers.some((t) => {
+			const tl = tripLegs(t.meta);
+			return tl.length
+				? tl.some((l) => !l.date && !l.time)
+				: !str(t.meta, 'pickup_time') && !str(t.meta, 'date');
+		})
 	);
+	/** A complete trip / multi-stop line's legs (each with its own date + time). */
+	function tripLegs(meta: Record<string, unknown>): { from: string; to: string; date: string; time: string }[] {
+		if (!Array.isArray(meta.legs)) return [];
+		return (meta.legs as Record<string, unknown>[]).map((l) => ({
+			from: str(l, 'from'),
+			to: str(l, 'to'),
+			date: str(l, 'date'),
+			time: str(l, 'time')
+		}));
+	}
 
 	function str(meta: Record<string, unknown>, key: string): string {
 		const v = meta[key];
@@ -316,6 +331,27 @@
 								{@const contact = [str(t.meta, 'contact_person'), str(t.meta, 'contact_number')].filter(Boolean).join(' · ')}
 								{@const pickUp = dateTime(str(t.meta, 'date'), str(t.meta, 'pickup_time'))}
 								{@const dropOff = dateTime(str(t.meta, 'dropoff_date'), str(t.meta, 'dropoff_time'))}
+								{@const tl = tripLegs(t.meta)}
+								{#if tl.length}
+									<!-- Complete trip: one row per drive; vehicle and driver shown once. -->
+									{#each tl as leg, li (li)}
+										<tr>
+											{#if li === 0}
+												<td rowspan={tl.length} class="px-3 py-2 align-top font-medium text-slate-700">{str(t.meta, 'vehicle_type') || '—'}</td>
+											{/if}
+											<td class="px-3 py-2 text-slate-700"><span class="text-slate-400">{li + 1}.</span> {leg.from} → {leg.to}</td>
+											<td class="px-3 py-2 text-slate-600">{dateTime(leg.date, leg.time) || 'Driver will call'}</td>
+											<td class="px-3 py-2 text-slate-600">—</td>
+											{#if li === 0}
+												<td rowspan={tl.length} class="px-3 py-2 align-top text-slate-600">
+													{#if str(t.meta, 'booking_ref')}<span class="font-mono">{str(t.meta, 'booking_ref')}</span>{/if}
+													{#if contact}<div class="text-[10px] text-slate-400">{contact}</div>{/if}
+													{#if !str(t.meta, 'booking_ref') && !contact}—{/if}
+												</td>
+											{/if}
+										</tr>
+									{/each}
+								{:else}
 								<tr>
 									<td class="px-3 py-2 font-medium text-slate-700">{str(t.meta, 'vehicle_type') || '—'}</td>
 									<td class="px-3 py-2 text-slate-700">{l.from}{l.to ? ` → ${l.to}` : ''}</td>
@@ -327,6 +363,7 @@
 										{#if !str(t.meta, 'booking_ref') && !contact}—{/if}
 									</td>
 								</tr>
+								{/if}
 							{/each}
 						</tbody>
 					</table>

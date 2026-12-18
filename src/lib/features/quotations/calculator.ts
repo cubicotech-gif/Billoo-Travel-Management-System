@@ -108,6 +108,8 @@ export interface TransferRow extends BookedStatus {
 	pickupTime?: string | null; // pick-up time (HH:MM)
 	dropoffDate?: string | null; // drop-off date
 	dropoffTime?: string | null; // drop-off time (HH:MM)
+	/** Complete trip / multi-stop route: each drive's own date and time. */
+	legs?: { from: string; to: string; date?: string | null; time?: string | null }[];
 	currency?: LineCurrency;
 	vendorId?: string | null;
 	costSar: number; // in `currency` (named for the SAR default)
@@ -366,6 +368,16 @@ export function calculateQuotation(input: QuotationInput): QuotationResult {
 				pickup_time: t.pickupTime ?? null,
 				dropoff_date: t.dropoffDate ?? null,
 				dropoff_time: t.dropoffTime ?? null,
+				...(t.legs?.length
+					? {
+							legs: t.legs.map((l) => ({
+								from: l.from,
+								to: l.to,
+								date: l.date || null,
+								time: l.time || null
+							}))
+						}
+					: {}),
 				...bookedMeta(t)
 			}
 		});
@@ -438,9 +450,27 @@ export function calculateQuotation(input: QuotationInput): QuotationResult {
 	if (input.tickets) {
 		const t = input.tickets;
 		const types = [
-			{ key: 'adult', count: input.pax.adults, cost: t.adultCost, sell: t.adultSell, tiers: t.adultTiers },
-			{ key: 'child', count: input.pax.children, cost: t.childCost, sell: t.childSell, tiers: t.childTiers },
-			{ key: 'infant', count: input.pax.infants, cost: t.infantCost, sell: t.infantSell, tiers: t.infantTiers }
+			{
+				key: 'adult',
+				count: input.pax.adults,
+				cost: t.adultCost,
+				sell: t.adultSell,
+				tiers: t.adultTiers
+			},
+			{
+				key: 'child',
+				count: input.pax.children,
+				cost: t.childCost,
+				sell: t.childSell,
+				tiers: t.childTiers
+			},
+			{
+				key: 'infant',
+				count: input.pax.infants,
+				cost: t.infantCost,
+				sell: t.infantSell,
+				tiers: t.infantTiers
+			}
 		];
 		for (const ty of types) {
 			// A type is either one fare for everyone (count from pax) or split into
@@ -605,9 +635,7 @@ export function perPersonByType(
 		}
 	}
 	const hotels = sum(
-		(['SAR', 'USD', 'PKR'] as LineCurrency[]).map((c) =>
-			toPkr(toNumber(sum(hotelByCur[c], c)), c)
-		),
+		(['SAR', 'USD', 'PKR'] as LineCurrency[]).map((c) => toPkr(toNumber(sum(hotelByCur[c], c)), c)),
 		'PKR'
 	);
 	const tickets = {

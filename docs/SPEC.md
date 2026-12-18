@@ -18,16 +18,16 @@ per item**.
 
 ## 2. Core Entities
 
-| Entity | Purpose |
-|---|---|
-| **Passenger** | The customer. Auto-created on their first query. Holds contact info + full history (queries, quotations, bookings, documents, payment status). |
-| **Query (Lead)** | A single enquiry. Pipeline status, creating staff member, intake details, one or more quotations. |
-| **Quotation** | A priced package proposal from the calculator. Multiple allowed per query. Stored as structured data + rendered WhatsApp text. |
-| **Booking** | Created when a quotation is approved. Actual vendor costs, selling prices, auto profit/loss, generated documents, uploads. |
-| **Rate Card (Daily Rates)** | Per-item **cost price + manually-set selling price**, tied to a vendor. Types: hotel, transfer, visa (SAR); airline (PKR). |
-| **Vendor** | Supplier from whom each component is actually booked. |
-| **Document** | Uploaded files (passenger + vendor docs), linked to a booking, surfaced on the passenger profile. |
-| **Staff / User** | System users (e.g. Roohul, Danish, Maaz) used for attribution on every action. |
+| Entity                      | Purpose                                                                                                                                        |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Passenger**               | The customer. Auto-created on their first query. Holds contact info + full history (queries, quotations, bookings, documents, payment status). |
+| **Query (Lead)**            | A single enquiry. Pipeline status, creating staff member, intake details, one or more quotations.                                              |
+| **Quotation**               | A priced package proposal from the calculator. Multiple allowed per query. Stored as structured data + rendered WhatsApp text.                 |
+| **Booking**                 | Created when a quotation is approved. Actual vendor costs, selling prices, auto profit/loss, generated documents, uploads.                     |
+| **Rate Card (Daily Rates)** | Per-item **cost price + manually-set selling price**, tied to a vendor. Types: hotel, transfer, visa (SAR); airline (PKR).                     |
+| **Vendor**                  | Supplier from whom each component is actually booked.                                                                                          |
+| **Document**                | Uploaded files (passenger + vendor docs), linked to a booking, surfaced on the passenger profile.                                              |
+| **Staff / User**            | System users (e.g. Roohul, Danish, Maaz) used for attribution on every action.                                                                 |
 
 ## 3. Pipeline (4 stages)
 
@@ -48,7 +48,7 @@ New Query  →  Working  ⇄  Quoted (Awaiting Client)
 (tweaks), `Quoted → Booking` (approved). Cancelled is a manual side-exit.
 
 **Post-booking is a status field on the Booking, not a column.** Once a booking
-is *marked complete* the status is driven automatically by money (recorded
+is _marked complete_ the status is driven automatically by money (recorded
 payments vs the package total minus any discount) and the trip's final date,
 with a manual override available:
 Pending Payment (still building) · Payment Done — Check-in Left (paid, trip
@@ -60,6 +60,7 @@ active board.
 ## 4. Stage Detail
 
 ### Stage 1 — New Query (Intake)
+
 - **Trigger:** WhatsApp, phone, or walk-in.
 - **Passenger:** choose existing OR add new (auto-saved, account created).
 - **Created by:** staff selector (Roohul / Danish / Maaz / …), recorded on the query.
@@ -75,7 +76,9 @@ active board.
 - **Actions:** Save → New Query. Edit/delete. Forward to Working.
 
 ### Stage 2 — Working (Quotation Builder / Package Builder)
+
 Reads from **Daily Rates**.
+
 - **Currency:** Hotels/Transfer/Visa in **SAR**; Tickets in **PKR**; one **ROE (SAR→PKR)**.
 - **Per-item pricing:** each rate item has a **cost** (vendor) and a **manual
   selling** price. Quotation uses selling; **margin (sell − cost) shown to staff**.
@@ -99,13 +102,21 @@ Reads from **Daily Rates**.
   occupancy Σ(occupancy × qty) but can be **manually overridden** (e.g. breakfast
   for 2 of 4).
 - **Hotels — SAR, per room per night:** Rooms from occupancy: `rooms = ceil(persons
-  ÷ occupancy)`, editable. Nights from check-in/out (or enter nights → dates,
+÷ occupancy)`, editable. Nights from check-in/out (or enter nights → dates,
   default check-in = today + 1 month). `hotel = room rate × nights × rooms`.
 - **Transport — SAR, per vehicle:** `transport = vehicle rate × vehicles`. Priced from
   a **vehicles × routes rate grid** (Rates → Transfer; `transport_vehicles`,
-  `transport_routes`, `transport_rates`). A route is one leg (Jeddah → Makkah) or a
-  **complete trip** (Makkah → Madinah → Makkah) with **one price for the whole trip**.
-  Routes are grouped: Airport · City to city · Complete trip · Ziyarat · Other.
+  `transport_routes`, `transport_rates`). A route is one leg (Jeddah → Makkah), a
+  **complete trip** — airport to airport through both cities' hotels, at **one price
+  for the whole trip**:
+  Jeddah Airport → Makkah Hotel → Madinah Hotel → Madinah Airport ·
+  Madinah Airport → Madinah Hotel → Makkah Hotel → Jeddah Airport ·
+  Jeddah Airport → Makkah Hotel → Madinah Hotel → Jeddah Airport —
+  or another **multi-stop** route (Makkah → Madinah → Makkah), also one price.
+  Routes are grouped: Airport · City to city · Complete trip · Multi-stop · Ziyarat · Other.
+  A complete trip / multi-stop line has **one date + pick-up time per leg** (each drive),
+  filled from the hotel check-in / check-out dates ("Fill from hotel dates" re-applies);
+  the voucher prints a row per leg with the vehicle and driver once.
   In the builder: pick vehicle → route (grouped, showing that vehicle's price) →
   price fills in (editable). Cost / vendor / currency / drop-off sit under "More
   details". **Driver name + number** per transport line (up front at Booking;
@@ -125,25 +136,27 @@ Reads from **Daily Rates**.
   Profit (PKR)        = total sell − total cost   (same formula on cost prices)
   ```
 - **How the price is shown (tick any combination, saved per quotation in
-  `quotations.price_modes`, default *Per head*):**
-  - *Per head* = total ÷ (adults + children [+ infants]) — one all-in rate.
-  - *Per person by type* = separate adult / child / infant prices
+  `quotations.price_modes`, default _Per head_):**
+  - _Per head_ = total ÷ (adults + children [+ infants]) — one all-in rate.
+  - _Per person by type_ = separate adult / child / infant prices
     (`perPersonByType`): shared costs (hotels incl. breakfast, transfers, other
     services) ÷ adults plus any children / infants ticked as sharing that bucket;
     visa per head (infant = adult rate); tickets at each type's own fares. If
     nobody would share a bucket it is split over everyone. Saved in
     `quotations.pp_split` with the share ticks.
-  - *Total only* = one figure for the whole package, with the headcount.
-  The WhatsApp text and the client proposal show exactly the ticked figures.
+  - _Total only_ = one figure for the whole package, with the headcount.
+    The WhatsApp text and the client proposal show exactly the ticked figures.
 - **Output:** auto total → WhatsApp template (copy-paste) → save to passenger
   history. "Add another quotation" → alternatives, each saved. Edit/delete per
   quotation (drafts: hard delete; sent: edit = new version, delete = archive).
 
 ### Stage 3 — Quoted (Awaiting Client)
+
 - Quotation shared, awaiting decision. Changes → back to Working. Approve → Booking.
 - Every quotation is saved, so staff always see what was offered.
 
 ### Stage 4 — Booking
+
 - Approved quotation **auto-populates** the booking; editable (actuals can differ).
 - Per component select **actual vendor** + record **cost** + **selling** → auto
   profit/loss per item and overall.
@@ -163,6 +176,7 @@ Reads from **Daily Rates**.
   every payment/date change; staff can pin a manual override.
 
 ## 5. Daily Rates / Admin Module
+
 - Dedicated admin page, updated each morning.
 - Per item record vendor(s), **cost**, **manual selling** (margin = sell − cost,
   no % markup). Hotels/transfer/visa in SAR; airlines in PKR.
@@ -170,20 +184,21 @@ Reads from **Daily Rates**.
 - Full add/edit/delete on rate items and vendors.
 
 ## 6. Passenger CRM / History
+
 - Auto-created on first query. Records all queries, quotations, bookings,
   documents, payment status. New query → existing or new passenger.
   Edit/delete (soft-delete to preserve history).
 
 ## 7. Cross-Cutting
 
-| Entity | Add | Edit | Delete |
-|---|---|---|---|
-| Query | ✓ | ✓ | ✓ (soft) |
-| Quotation | ✓ | draft: direct · sent: new version | archive |
-| Booking | from approved quote | ✓ | ✓ (soft) |
-| Passenger | ✓ | ✓ | ✓ (soft) |
-| Rate item / Vendor | ✓ | ✓ | ✓ |
-| Document | ✓ | replace | ✓ |
+| Entity             | Add                 | Edit                              | Delete   |
+| ------------------ | ------------------- | --------------------------------- | -------- |
+| Query              | ✓                   | ✓                                 | ✓ (soft) |
+| Quotation          | ✓                   | draft: direct · sent: new version | archive  |
+| Booking            | from approved quote | ✓                                 | ✓ (soft) |
+| Passenger          | ✓                   | ✓                                 | ✓ (soft) |
+| Rate item / Vendor | ✓                   | ✓                                 | ✓        |
+| Document           | ✓                   | replace                           | ✓        |
 
 - **History integrity:** sent quotations & bookings are version-preserved;
   "delete" = soft-delete/archive (recoverable). Drafts hard-delete.
@@ -207,11 +222,12 @@ the stay-based Umrah quote builder. Hajj sells from a **fixed catalogue** of
 dated, vendor-priced packages.
 
 ### Catalogue
+
 - The vendor publishes **two separate price lists — USD and SAR** (2027/1448:
   UB001–UB026 in each). They are kept as **two catalogues and never merged**,
   even where the products look the same.
 - A package has a fixed itinerary (day-by-day, AD + Hijri dates), so a package
-  *is* a departure. It has **hotel Option A / Option B** (some packages have only
+  _is_ a departure. It has **hotel Option A / Option B** (some packages have only
   one) and a **per-person price per room sharing** (Quad / Triple / Double, and
   "Sharing" on a few). Prices are **our cost**; the selling price is set per quote.
 - The vendor pays a **fixed commission per person, per package** (same for every
@@ -221,6 +237,7 @@ dated, vendor-priced packages.
   writes `database/seeds/hajj-2027-catalogue.sql` and `docs/hajj-2027-price-check.md`.
 
 ### Travellers
+
 - **One query per family**; **one traveller row per person**, each linked to a
   passenger profile (own passport, documents, price). Travellers are linked as a
   family. Everyone is 12+ (no child/infant pricing).
@@ -230,6 +247,7 @@ dated, vendor-priced packages.
   SAR → PKR at the ROE (default **77**, editable per quote) and USD unconverted.
 
 ### Pricing and add-ons
+
 - The package price is the base. Add-ons **only add** to it (nothing is removed).
   The base price may be sold below cost; **add-ons may be sold higher, never lower**
   than their cost.
@@ -250,6 +268,7 @@ dated, vendor-priced packages.
   paid by each of the 5 travellers).
 
 ### Output
+
 - A designed **printable proposal (PDF)** and a **WhatsApp text** version, under
   **our own brand only** — no vendor name, no photos. Package details come from
   the catalogue; terms and the 50/50 payment plan are included.
@@ -257,11 +276,13 @@ dated, vendor-priced packages.
   the cut-off forfeits a US$350 per person service charge (per the vendor).
 
 ### Hajj traveller data (beyond a normal passenger)
+
 Mehram (and the lady's mehram link), blood group, fiqah, Hajj performed in the
 last 5 years, Hajj-e-Badal, group worker, nominee / emergency contact,
 diabetic / smoker, profession. Passport must be valid to 30 Nov 2027.
 
 ### Booking, money and commission
+
 - **Finance bridge:** payments, finance, receivables and the booking lifecycle are PKR-based and read
   `queries.selling_price` and a `bookings` row. A Hajj quote writes those (SAR × ROE + tickets + USD ×
   a **USD → PKR rate** held on the quote), so they work unchanged. USD is only counted once that rate
@@ -284,6 +305,7 @@ diabetic / smoker, profession. Passport must be valid to 30 Nov 2027.
   readiness checklist (passport valid to 30 Nov 2027, age 12+, mehram for women, …).
 
 ### Documents
+
 - Hajj queries get Hajj versions of the **invoice**, **voucher** (booking confirmation) and
   **itinerary** at the same URLs (`/queries/[id]/invoice|voucher|itinerary`); other queries keep the
   regular ones. The payment **receipt** is already payment-based and needs no change.
@@ -297,6 +319,7 @@ diabetic / smoker, profession. Passport must be valid to 30 Nov 2027.
 - **Itinerary:** pilgrims and the day-by-day schedule per package, with travel notes.
 
 ### Build sequence (Hajj)
+
 1. Catalogue tables + 2027 seed (`20260637_hajj_catalogue.sql`, done).
 2. Hajj package builder in the Working stage (`20260638_hajj_quote.sql`, done): one quote per
    query, one traveller per person, per-traveller package / option / room / add-ons, totals per
@@ -325,7 +348,7 @@ and shows selling prices only.
 What we owe the vendor = catalogue cost of every traveller on a Booking-stage query (base package +
 add-ons, GMC at its settled share), per currency — USD and SAR never merged. Tickets are ours and
 commission is money the vendor pays us (tracked separately), so neither is netted. Payments we make are
-recorded in `hajj_vendor_payments` (USD/SAR, date, reference, optional booking). `/hajj` → *Vendor payments*
+recorded in `hajj_vendor_payments` (USD/SAR, date, reference, optional booking). `/hajj` → _Vendor payments_
 shows owed / paid / outstanding per currency (negative = overpaid), a per-booking balance table
 (allocated payments only) and the payment list.
 

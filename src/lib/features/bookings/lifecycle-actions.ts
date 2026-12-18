@@ -49,7 +49,10 @@ export async function reopenBooking(queryId: string): Promise<void> {
 }
 
 /** Pin the status by hand (manual override) — turns off the auto-router. */
-export async function setBookingStatusManual(queryId: string, status: BookingStatus): Promise<void> {
+export async function setBookingStatusManual(
+	queryId: string,
+	status: BookingStatus
+): Promise<void> {
 	await updateQuery(queryId, { booking_status: status, booking_status_locked: true });
 }
 

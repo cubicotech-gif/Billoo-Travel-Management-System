@@ -45,7 +45,12 @@ export interface VendorPaymentLike {
 
 const CURRENCIES: HajjCurrency[] = ['USD', 'SAR'];
 const total = (xs: number[], cur: HajjCurrency) =>
-	toNumber(sum(xs.map((x) => money(x, cur)), cur));
+	toNumber(
+		sum(
+			xs.map((x) => money(x, cur)),
+			cur
+		)
+	);
 
 /** Vendor cost per confirmed query, in each currency used. */
 export function costByQuery(

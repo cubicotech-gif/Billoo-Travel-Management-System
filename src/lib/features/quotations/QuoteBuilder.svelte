@@ -60,7 +60,6 @@
 		OTHER,
 		ROOM_TYPES,
 		OCCUPANCY,
-		AIRLINE_ROUTES,
 		newRoom,
 		newTransfer,
 		newFareTier,
@@ -70,6 +69,7 @@
 		blankAirline,
 		blankForm,
 		isTransferUsed,
+		visaName,
 		quotationToForm,
 		roomTypeEnum,
 		roomLabelFromEnum,
@@ -83,6 +83,8 @@
 	import QuotationList from './QuotationList.svelte';
 	import ServiceShell from './ServiceShell.svelte';
 	import TransferCard from './TransferCard.svelte';
+	import { useAppLists } from '$features/lists/queries';
+	import { listNames } from '$features/lists/types';
 	import { useTransportCatalogue } from '$features/transport/queries';
 	import { planTransportSave } from '$features/transport/catalogue';
 	import { applyTransportSave } from '$features/transport/api';
@@ -164,6 +166,16 @@
 		{ value: 'FB', label: 'FB · full board' }
 	];
 
+	// Pick-lists managed in Settings → Visa & tickets (built-in values until loaded).
+	const appLists = useAppLists();
+	const visaTypes = $derived(listNames($appLists.data, 'visa_type'));
+	const airRoutes = $derived(listNames($appLists.data, 'air_route'));
+	/** Listed visa types, plus this line's own type if it isn't listed (older / hidden), plus Other. */
+	function visaOptions(v: VisaForm) {
+		const extra = v.type && v.type !== 'Other' && !visaTypes.includes(v.type) ? [v.type] : [];
+		return [...visaTypes, ...extra].map((n) => ({ value: n, label: n })).concat({ value: 'Other', label: 'Other — type it' });
+	}
+
 	// Vehicles × routes rate grid (Rates → Transfer).
 	const transport = useTransportCatalogue();
 	const transportCat = $derived($transport.data ?? { vehicles: [], routes: [], rates: [] });
@@ -218,6 +230,12 @@
 
 	// Transport cards the user actually filled in (an untouched blank card is ignored).
 	const usedTransfers = $derived(form.transfers.filter(isTransferUsed));
+	// Hotel stays in itinerary order (2nd hotels on the same dates skipped) — dates each trip leg.
+	const legStays = $derived(
+		form.hotels
+			.filter((h) => !h.parallel)
+			.map((h) => ({ city: h.city, checkIn: h.checkIn, checkOut: h.checkOut }))
+	);
 
 	// Booking progress: how many of the live services are marked booked.
 	const services = $derived([
@@ -234,7 +252,7 @@
 	const serviceSummary = $derived([
 		...form.hotels.map((h) => ({ kind: 'Hotel', label: `${h.city || 'Hotel'}${h.name ? ` · ${h.name}` : ''}`, booked: h.booked })),
 		...usedTransfers.map((t) => ({ kind: 'Transfer', label: `${routeLabel(t)} · ${vehicleLabel(t)}`, booked: t.booked })),
-		...form.visas.map((v) => ({ kind: 'Visa', label: `${v.type === 'Other' ? v.otherLabel || 'Other' : v.type || 'Umrah'} visa`, booked: v.booked })),
+		...form.visas.map((v) => ({ kind: 'Visa', label: `${visaName(v)} visa`, booked: v.booked })),
 		...form.otherServices.map((o) => ({ kind: 'Service', label: o.label || 'Service', booked: o.booked })),
 		...(form.airlineInclude ? [{ kind: 'Tickets', label: form.airline.name || 'Air tickets', booked: form.airline.booked }] : [])
 	]);
@@ -445,10 +463,12 @@
 			.filter((h): h is NonNullable<typeof h> => h !== null);
 		const transfers = usedTransfers.map((t) => ({
 			...bk(t),
+			legs: t.legs.length ? t.legs : undefined,
 			vehicleType: vehicleLabel(t),
 			route: routeLabel(t),
-			date: t.date || null,
-			pickupTime: t.pickupTime || null,
+			// With legs, the line's pick-up is leg 1's.
+			date: (t.legs.length ? t.legs[0]?.date : t.date) || null,
+			pickupTime: (t.legs.length ? t.legs[0]?.time : t.pickupTime) || null,
 			dropoffDate: t.dropoffDate || null,
 			dropoffTime: t.dropoffTime || null,
 			currency: t.currency,
@@ -459,7 +479,7 @@
 		}));
 		const visas = form.visas.map((v) => ({
 			...bk(v),
-			visaType: v.type === 'Other' ? v.otherLabel || 'Other' : 'Umrah',
+			visaType: visaName(v),
 			currency: v.currency,
 			vendorId: v.vendorId || null,
 			costSar: num(v.cost),
@@ -581,7 +601,7 @@
 			label: form.label || null,
 			hotels: form.hotels.map(hotelWa).filter((h): h is WhatsAppHotel => h !== null),
 			visaType: form.visas.length
-				? form.visas.map((v) => (v.type === 'Other' ? v.otherLabel || 'Other' : 'Umrah')).join(' + ')
+				? form.visas.map((v) => visaName(v)).join(' + ')
 				: null,
 			transferRoutes: usedTransfers.map(routeLabel),
 			ticketsIncluded: form.airlineInclude,
@@ -646,7 +666,7 @@
 			if (num(v.cost) <= 0 && num(v.sell) <= 0) continue;
 			snaps.push({
 				item_type: 'visa',
-				name: v.type === 'Other' ? v.otherLabel || 'Other' : 'Umrah',
+				name: visaName(v),
 				city: null,
 				occupancy: null,
 				vendor_id: v.vendorId || null,
@@ -1032,7 +1052,7 @@
 		<Button type="button" variant="secondary" size="sm" onclick={addStay}><Plus class="h-4 w-4" /> Add stay</Button>
 
 		{#snippet transferBody(i: number)}
-			<TransferCard bind:transfer={form.transfers[i]!} catalogue={transportCat} {booking} onRemove={() => form.transfers.splice(i, 1)} />
+			<TransferCard bind:transfer={form.transfers[i]!} catalogue={transportCat} stays={legStays} {booking} onRemove={() => form.transfers.splice(i, 1)} />
 		{/snippet}
 		{#if booking}
 			<div class="space-y-2">
@@ -1062,7 +1082,7 @@
 
 		{#snippet visaBody(v: VisaForm, i: number)}
 			<div class="flex flex-wrap items-end gap-2">
-				<div class="w-32"><Select label="Visa type" bind:value={v.type} options={['Umrah', 'Other']} /></div>
+				<div class="w-32"><Select label="Visa type" bind:value={v.type} options={visaOptions(v)} /></div>
 				{#if v.type === 'Other'}<div class="w-32"><Input label="Label" bind:value={v.otherLabel} placeholder="e.g. Non-Masar" /></div>{/if}
 				<div class="w-20"><Input label="Persons" type="number" min="0" bind:value={v.persons} /></div>
 				<div class="w-20"><Select label="Cur" bind:value={v.currency} options={['SAR', 'USD', 'PKR']} /></div>
@@ -1079,7 +1099,7 @@
 			<div class="space-y-2">
 				<h2 class="text-sm font-semibold uppercase tracking-wide text-slate-400">Visas</h2>
 				{#each form.visas as v, i (i)}
-					<ServiceShell accent="visa" title={`${v.type === 'Other' ? v.otherLabel || 'Other' : 'Umrah'} visa`} subtitle={num(v.persons) > 0 ? `${num(v.persons)} pax` : 'all pax'} booked={v.booked} proof={v.proof} busy={saving} {existingDocs} onMarkBooked={() => markBooked(v)} onUnmark={() => unmarkBooked(v)} onUploadProof={(f, d) => uploadProof(v, f, d)} onLinkProof={(id) => linkProof(v, id)}>
+					<ServiceShell accent="visa" title={`${visaName(v)} visa`} subtitle={num(v.persons) > 0 ? `${num(v.persons)} pax` : 'all pax'} booked={v.booked} proof={v.proof} busy={saving} {existingDocs} onMarkBooked={() => markBooked(v)} onUnmark={() => unmarkBooked(v)} onUploadProof={(f, d) => uploadProof(v, f, d)} onLinkProof={(id) => linkProof(v, id)}>
 						{@render visaBody(v, i)}
 					</ServiceShell>
 				{/each}
@@ -1185,7 +1205,7 @@
 					</div>
 					<div class="flex flex-wrap items-center gap-1.5">
 						<span class="text-xs font-medium text-slate-400">Common:</span>
-						{#each AIRLINE_ROUTES as r (r)}
+						{#each airRoutes as r (r)}
 							<button type="button" onclick={() => (form.airline.route = r)} class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700">
 								{r}
 							</button>

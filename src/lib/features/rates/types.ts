@@ -19,10 +19,38 @@ export interface RateTypeConfig {
 }
 
 export const RATE_TYPES: RateTypeConfig[] = [
-	{ type: 'hotel', label: 'Hotels', currency: 'SAR', unit: 'per room / night', hasCity: true, hasOccupancy: true },
-	{ type: 'transfer', label: 'Transfer', currency: 'SAR', unit: 'per vehicle', hasCity: false, hasOccupancy: false },
-	{ type: 'visa', label: 'Visa', currency: 'SAR', unit: 'per person', hasCity: false, hasOccupancy: false },
-	{ type: 'airline', label: 'Tickets', currency: 'PKR', unit: 'per adult', hasCity: false, hasOccupancy: false }
+	{
+		type: 'hotel',
+		label: 'Hotels',
+		currency: 'SAR',
+		unit: 'per room / night',
+		hasCity: true,
+		hasOccupancy: true
+	},
+	{
+		type: 'transfer',
+		label: 'Transfer',
+		currency: 'SAR',
+		unit: 'per vehicle',
+		hasCity: false,
+		hasOccupancy: false
+	},
+	{
+		type: 'visa',
+		label: 'Visa',
+		currency: 'SAR',
+		unit: 'per person',
+		hasCity: false,
+		hasOccupancy: false
+	},
+	{
+		type: 'airline',
+		label: 'Tickets',
+		currency: 'PKR',
+		unit: 'per adult',
+		hasCity: false,
+		hasOccupancy: false
+	}
 ];
 
 export const RATE_TYPE_BY_KEY: Record<RateItemType, RateTypeConfig> = Object.fromEntries(

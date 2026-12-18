@@ -35,7 +35,6 @@ export interface WhatsAppData {
 	otherServices?: string[];
 }
 
-
 function plural(n: number, one: string, many: string): string {
 	return `${n} ${n === 1 ? one : many}`;
 }

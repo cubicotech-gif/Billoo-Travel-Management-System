@@ -66,7 +66,7 @@
 		{ href: '/rates', label: 'Service Rates', icon: Tags },
 		{ href: '/hajj', label: 'Hajj', icon: Wheat },
 		{ href: '/finance', label: 'Finance', icon: Wallet },
-		{ href: '/settings', label: 'Branding', icon: Settings }
+		{ href: '/settings', label: 'Settings', icon: Settings }
 	];
 
 	// Phone bottom bar: the daily-driver screens; the rest live under "More".

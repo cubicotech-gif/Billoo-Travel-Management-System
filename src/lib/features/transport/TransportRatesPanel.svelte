@@ -75,7 +75,7 @@
 
 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
 	<p class="text-xs text-slate-500">
-		Price per vehicle. A complete trip is one price for the whole trip. Click a cell to set or update it —
+		Price per vehicle. A complete trip (airport → hotels → airport) or multi-stop route is one price for the whole trip. Click a cell to set or update it —
 		rates are valid for {RATE_VALIDITY_DAYS} days.
 	</p>
 	<div class="flex flex-wrap items-center gap-2">

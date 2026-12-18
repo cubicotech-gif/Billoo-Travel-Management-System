@@ -1,5 +1,10 @@
 import { supabase } from '$lib/supabase';
-import { cloneQuotation, createBlankBookingQuotation, getQuotationLines, setQuotationStatus } from '$features/quotations/api';
+import {
+	cloneQuotation,
+	createBlankBookingQuotation,
+	getQuotationLines,
+	setQuotationStatus
+} from '$features/quotations/api';
 import { logActivity } from '$features/queries/activity';
 import type { Quotation } from '$features/quotations/types';
 import { bookingTotals, ratesOf, type Rates } from './totals';
@@ -76,7 +81,12 @@ export async function createBookingFromQuotation(quotation: Quotation): Promise<
 	const booking = unwrap<Booking>(
 		await supabase
 			.from('bookings')
-			.insert({ query_id: quotation.query_id, quotation_id: quotation.id, roe: quotation.roe, usd_rate: quotation.usd_rate })
+			.insert({
+				query_id: quotation.query_id,
+				quotation_id: quotation.id,
+				roe: quotation.roe,
+				usd_rate: quotation.usd_rate
+			})
 			.select()
 			.single()
 	);
@@ -100,8 +110,15 @@ export async function createBookingFromQuotation(quotation: Quotation): Promise<
 		if (error) throw new Error(error.message);
 	}
 
-	await syncBookingTotals(booking.id, { roe: Number(quotation.roe), usdRate: Number(quotation.usd_rate ?? 0) || Number(quotation.roe) });
-	logActivity({ query_id: quotation.query_id, kind: 'booking', summary: 'Booking created from quotation' });
+	await syncBookingTotals(booking.id, {
+		roe: Number(quotation.roe),
+		usdRate: Number(quotation.usd_rate ?? 0) || Number(quotation.roe)
+	});
+	logActivity({
+		query_id: quotation.query_id,
+		kind: 'booking',
+		summary: 'Booking created from quotation'
+	});
 	return booking;
 }
 
@@ -116,7 +133,10 @@ export async function createBookingFromQuotation(quotation: Quotation): Promise<
  * owns and edits — so the client-facing tier quote stays frozen. Any previous
  * working copy is archived so it drops out of the version picker.
  */
-export async function setBookingBasis(queryId: string, sourceQuotationId: string): Promise<Booking> {
+export async function setBookingBasis(
+	queryId: string,
+	sourceQuotationId: string
+): Promise<Booking> {
 	await setQuotationStatus(sourceQuotationId, 'accepted');
 	const existing = await getBookingForQuery(queryId);
 	if (existing?.quotation_id && existing.quotation_id !== sourceQuotationId) {
@@ -148,12 +168,22 @@ export async function syncBookingFromQuotation(quotation: Quotation): Promise<Bo
 			.update({ quotation_id: quotation.id, roe: quotation.roe, usd_rate: quotation.usd_rate })
 			.eq('id', existing.id);
 		if (error) throw new Error(error.message);
-		booking = { ...existing, quotation_id: quotation.id, roe: quotation.roe, usd_rate: quotation.usd_rate };
+		booking = {
+			...existing,
+			quotation_id: quotation.id,
+			roe: quotation.roe,
+			usd_rate: quotation.usd_rate
+		};
 	} else {
 		booking = unwrap<Booking>(
 			await supabase
 				.from('bookings')
-				.insert({ query_id: quotation.query_id, quotation_id: quotation.id, roe: quotation.roe, usd_rate: quotation.usd_rate })
+				.insert({
+					query_id: quotation.query_id,
+					quotation_id: quotation.id,
+					roe: quotation.roe,
+					usd_rate: quotation.usd_rate
+				})
 				.select()
 				.single()
 		);
@@ -203,7 +233,11 @@ export async function createBookingItem(
 	input: Omit<NewBookingItem, 'booking_id'>
 ): Promise<BookingItem> {
 	const item = unwrap<BookingItem>(
-		await supabase.from('booking_items').insert({ ...input, booking_id: booking.id }).select().single()
+		await supabase
+			.from('booking_items')
+			.insert({ ...input, booking_id: booking.id })
+			.select()
+			.single()
 	);
 	await syncBookingTotals(booking.id, ratesOf(booking));
 	return item;
@@ -229,7 +263,11 @@ export async function updateBookingDiscount(
 }
 
 /** Change the booking's conversion rates and re-roll the PKR totals. */
-export async function updateBookingRates(booking: Booking, roe: number, usdRate: number): Promise<void> {
+export async function updateBookingRates(
+	booking: Booking,
+	roe: number,
+	usdRate: number
+): Promise<void> {
 	const { error } = await supabase
 		.from('bookings')
 		.update({ roe, usd_rate: usdRate })

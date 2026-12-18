@@ -82,9 +82,17 @@ export function aggregatePassengers(
 			profit
 		};
 		const key = q.passengerId ?? `q:${q.id}`;
-		const g =
-			groups.get(key) ??
-			{ key, passengerId: q.passengerId, name: q.clientName, trips: 0, billed: 0, paid: 0, balance: 0, profit: 0, tripList: [] };
+		const g = groups.get(key) ?? {
+			key,
+			passengerId: q.passengerId,
+			name: q.clientName,
+			trips: 0,
+			billed: 0,
+			paid: 0,
+			balance: 0,
+			profit: 0,
+			tripList: []
+		};
 		g.trips += 1;
 		g.billed = addN(g.billed, billed);
 		g.paid = addN(g.paid, paid);
@@ -98,8 +106,13 @@ export function aggregatePassengers(
 }
 
 /** Total collected: paid amounts, excluding any on cancelled queries. */
-export function collectedTotal(payments: { queryId: string; amount: number }[], cancelled: Set<string>): number {
-	return payments.filter((p) => !cancelled.has(p.queryId)).reduce((acc, p) => addN(acc, Number(p.amount) || 0), 0);
+export function collectedTotal(
+	payments: { queryId: string; amount: number }[],
+	cancelled: Set<string>
+): number {
+	return payments
+		.filter((p) => !cancelled.has(p.queryId))
+		.reduce((acc, p) => addN(acc, Number(p.amount) || 0), 0);
 }
 
 /** Sum a list of PKR amounts, penny-safe. */

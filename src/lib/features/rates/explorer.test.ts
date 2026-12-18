@@ -58,15 +58,24 @@ describe('rate explorer filtering', () => {
 			obs({ id: 'b', vendor_id: 'v2', meal_plan: 'BB', hotel_id: 'h2' }),
 			obs({ id: 'c', vendor_id: 'v1', meal_plan: 'RO', notes: 'VERIFY: x' })
 		]);
-		expect(filterObservations(rows, { ...EMPTY_FILTERS, vendorId: 'v1' }).map((r) => r.id)).toEqual(['a', 'c']);
-		expect(filterObservations(rows, { ...EMPTY_FILTERS, city: 'madinah' }).map((r) => r.id)).toEqual(['b']);
-		expect(filterObservations(rows, { ...EMPTY_FILTERS, status: 'verify' }).map((r) => r.id)).toEqual(['c']);
+		expect(filterObservations(rows, { ...EMPTY_FILTERS, vendorId: 'v1' }).map((r) => r.id)).toEqual(
+			['a', 'c']
+		);
+		expect(
+			filterObservations(rows, { ...EMPTY_FILTERS, city: 'madinah' }).map((r) => r.id)
+		).toEqual(['b']);
+		expect(
+			filterObservations(rows, { ...EMPTY_FILTERS, status: 'verify' }).map((r) => r.id)
+		).toEqual(['c']);
 	});
 
 	it('excludes invalidated rows when status=live', () => {
 		const rows = enrich([obs({ id: 'a' }), obs({ id: 'b', invalidated: true })]);
 		expect(filterObservations(rows, EMPTY_FILTERS).map((r) => r.id)).toEqual(['a']);
-		expect(filterObservations(rows, { ...EMPTY_FILTERS, status: 'all' }).map((r) => r.id)).toEqual(['a', 'b']);
+		expect(filterObservations(rows, { ...EMPTY_FILTERS, status: 'all' }).map((r) => r.id)).toEqual([
+			'a',
+			'b'
+		]);
 	});
 
 	it('keeps only date-bands overlapping the window', () => {
@@ -81,10 +90,50 @@ describe('rate explorer filtering', () => {
 	it('groups into Hotel → Vendor → room line with date bands', () => {
 		const groups = groupObservationsByHotel(
 			enrich([
-				obs({ id: 'a', hotel_id: 'h1', vendor_id: 'v1', room_type: 'double', occupancy: 2, meal_plan: 'RO', rate: 575, check_in: '2026-06-17', check_out: '2026-07-01' }),
-				obs({ id: 'b', hotel_id: 'h1', vendor_id: 'v1', room_type: 'double', occupancy: 2, meal_plan: 'RO', rate: 670, check_in: '2026-07-13', check_out: '2026-07-20' }),
-				obs({ id: 'c', hotel_id: 'h1', vendor_id: 'v1', room_type: 'quad', occupancy: 4, meal_plan: 'RO', rate: 700, check_in: '2026-06-27', check_out: '2026-07-01' }),
-				obs({ id: 'd', hotel_id: 'h1', vendor_id: null, room_type: 'triple', occupancy: 3, meal_plan: 'RO', rate: 770, check_in: '2026-07-10', check_out: '2026-07-16' })
+				obs({
+					id: 'a',
+					hotel_id: 'h1',
+					vendor_id: 'v1',
+					room_type: 'double',
+					occupancy: 2,
+					meal_plan: 'RO',
+					rate: 575,
+					check_in: '2026-06-17',
+					check_out: '2026-07-01'
+				}),
+				obs({
+					id: 'b',
+					hotel_id: 'h1',
+					vendor_id: 'v1',
+					room_type: 'double',
+					occupancy: 2,
+					meal_plan: 'RO',
+					rate: 670,
+					check_in: '2026-07-13',
+					check_out: '2026-07-20'
+				}),
+				obs({
+					id: 'c',
+					hotel_id: 'h1',
+					vendor_id: 'v1',
+					room_type: 'quad',
+					occupancy: 4,
+					meal_plan: 'RO',
+					rate: 700,
+					check_in: '2026-06-27',
+					check_out: '2026-07-01'
+				}),
+				obs({
+					id: 'd',
+					hotel_id: 'h1',
+					vendor_id: null,
+					room_type: 'triple',
+					occupancy: 3,
+					meal_plan: 'RO',
+					rate: 770,
+					check_in: '2026-07-10',
+					check_out: '2026-07-16'
+				})
 			])
 		);
 		expect(groups).toHaveLength(1);
@@ -105,7 +154,13 @@ describe('rate explorer filtering', () => {
 			obs({ id: 'lo', rate: 100, captured_at: '2026-06-10T00:00:00Z' }),
 			obs({ id: 'hi', rate: 300, captured_at: '2026-06-12T00:00:00Z' })
 		]);
-		expect(sortObservations(rows, { key: 'rate', dir: 'asc' }).map((r) => r.id)).toEqual(['lo', 'hi']);
-		expect(sortObservations(rows, { key: 'captured_at', dir: 'desc' }).map((r) => r.id)).toEqual(['hi', 'lo']);
+		expect(sortObservations(rows, { key: 'rate', dir: 'asc' }).map((r) => r.id)).toEqual([
+			'lo',
+			'hi'
+		]);
+		expect(sortObservations(rows, { key: 'captured_at', dir: 'desc' }).map((r) => r.id)).toEqual([
+			'hi',
+			'lo'
+		]);
 	});
 });

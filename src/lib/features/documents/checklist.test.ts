@@ -10,7 +10,12 @@ import {
 import type { Document } from './api';
 
 function doc(partial: Partial<Document>): Document {
-	return { entity_type: 'query', entity_id: 'q1', document_type: 'passport', ...partial } as Document;
+	return {
+		entity_type: 'query',
+		entity_id: 'q1',
+		document_type: 'passport',
+		...partial
+	} as Document;
 }
 
 describe('booking document checklist', () => {

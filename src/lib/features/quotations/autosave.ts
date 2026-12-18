@@ -47,8 +47,7 @@ export function ratesToSave(
 			continue;
 		}
 		const priceChanged =
-			Number(match.cost_price) !== s.cost_price ||
-			Number(match.selling_price) !== s.selling_price;
+			Number(match.cost_price) !== s.cost_price || Number(match.selling_price) !== s.selling_price;
 		const stale = !isRateValid(match.rate_date, asOf);
 		const vendorChanged = (match.vendor_id ?? null) !== (s.vendor_id ?? null);
 		if (priceChanged || stale || vendorChanged) {

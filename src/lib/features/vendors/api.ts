@@ -57,7 +57,9 @@ export async function bulkCreateVendors(rows: NewVendor[]): Promise<number> {
 }
 
 export async function updateVendor(id: string, patch: VendorUpdate): Promise<Vendor> {
-	return unwrap<Vendor>(await supabase.from('vendors').update(patch).eq('id', id).select().single());
+	return unwrap<Vendor>(
+		await supabase.from('vendors').update(patch).eq('id', id).select().single()
+	);
 }
 
 /** Soft-delete: keep the row so historical bookings still resolve the vendor. */

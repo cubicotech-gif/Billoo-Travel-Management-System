@@ -2296,6 +2296,89 @@ WHERE t.vehicle_id = v.id
 	AND t.selling_price = 300;
 
 -- ----------------------------------------------------------------
+-- migration: 20260646_transport_complete_trips.sql
+-- ----------------------------------------------------------------
+-- =====================================================
+-- Transport: what a "complete trip" is
+-- =====================================================
+-- Run once in the Supabase SQL editor (after 20260645_transport_seed_is_cost.sql).
+--
+-- A complete trip runs airport to airport through both cities' hotels, at one
+-- price per vehicle:
+--   Jeddah Airport → Makkah Hotel → Madinah Hotel → Madinah Airport
+--   Madinah Airport → Madinah Hotel → Makkah Hotel → Jeddah Airport
+--   Jeddah Airport → Makkah Hotel → Madinah Hotel → Jeddah Airport
+-- Other routes with several stops (Makkah → Madinah → Makkah …) move to a new
+-- "Multi-stop" category; their rates are kept. Safe to run more than once.
+-- =====================================================
+
+ALTER TABLE public.transport_routes DROP CONSTRAINT IF EXISTS transport_routes_category_check;
+ALTER TABLE public.transport_routes ADD CONSTRAINT transport_routes_category_check
+	CHECK (category IN ('Airport', 'City to city', 'Complete trip', 'Multi-stop', 'Ziyarat', 'Other'));
+
+UPDATE public.transport_routes
+SET category = 'Multi-stop', sort_order = sort_order + 20
+WHERE category = 'Complete trip'
+	AND lower(name) IN (
+		'makkah → madinah → makkah',
+		'makkah → madinah → jeddah',
+		'madinah → makkah → jeddah',
+		'makkah → jeddah → makkah'
+	);
+
+INSERT INTO public.transport_routes (name, category, sort_order) VALUES
+	('Jeddah Airport → Makkah Hotel → Madinah Hotel → Madinah Airport', 'Complete trip', 20),
+	('Madinah Airport → Madinah Hotel → Makkah Hotel → Jeddah Airport', 'Complete trip', 21),
+	('Jeddah Airport → Makkah Hotel → Madinah Hotel → Jeddah Airport', 'Complete trip', 22)
+ON CONFLICT DO NOTHING;
+
+
+-- ----------------------------------------------------------------
+-- migration: 20260647_app_lists.sql
+-- ----------------------------------------------------------------
+-- =====================================================
+-- App lists: simple named lists managed in Settings
+-- =====================================================
+-- Run once in the Supabase SQL editor (after 20260646_transport_complete_trips.sql),
+-- THEN re-run dev-open-access.sql (covers the new table).
+--
+-- One table for the small pick-lists staff maintain themselves (Settings →
+-- Visa & tickets), so changing them never needs SQL:
+--   visa_type — the builder's visa type dropdown (Umrah, …)
+--   air_route — the builder's "Common" air-ticket routing chips
+-- A new kind of list only needs its name added to the CHECK below.
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS public.app_lists (
+	id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+	kind TEXT NOT NULL CHECK (kind IN ('visa_type', 'air_route')),
+	name TEXT NOT NULL CHECK (length(btrim(name)) > 0),
+	sort_order INTEGER NOT NULL DEFAULT 0,
+	active BOOLEAN NOT NULL DEFAULT TRUE,
+	created_at TIMESTAMPTZ DEFAULT NOW(),
+	updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_app_lists_kind_name
+	ON public.app_lists (kind, lower(btrim(name)));
+
+DROP TRIGGER IF EXISTS update_app_lists_updated_at ON public.app_lists;
+CREATE TRIGGER update_app_lists_updated_at BEFORE UPDATE ON public.app_lists
+	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- Seed: what the app had built in.
+INSERT INTO public.app_lists (kind, name, sort_order) VALUES
+	('visa_type', 'Umrah', 1),
+	('air_route', 'KHI → JED → KHI', 1),
+	('air_route', 'KHI → JED → MED → KHI', 2),
+	('air_route', 'KHI → MED → JED → KHI', 3),
+	('air_route', 'LHE → JED → LHE', 4),
+	('air_route', 'LHE → JED → MED → LHE', 5),
+	('air_route', 'ISB → JED → ISB', 6),
+	('air_route', 'ISB → MED → JED → ISB', 7)
+ON CONFLICT DO NOTHING;
+
+
+-- ----------------------------------------------------------------
 -- Reload PostgREST schema cache so new columns are visible immediately.
 -- ----------------------------------------------------------------
 NOTIFY pgrst, 'reload schema';

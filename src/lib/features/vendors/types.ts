@@ -6,7 +6,13 @@ export type VendorUpdate = Database['public']['Tables']['vendors']['Update'];
 
 // A vendor can provide several service types. Flights are NOT vendor-based
 // (Billoo issues tickets in-house on its own IATA), so 'Airline' is absent.
-export const VENDOR_SERVICES = ['Hotel', 'Transfer', 'Visa', 'Ground Handling', 'Ziyarat/Tours'] as const;
+export const VENDOR_SERVICES = [
+	'Hotel',
+	'Transfer',
+	'Visa',
+	'Ground Handling',
+	'Ziyarat/Tours'
+] as const;
 export type VendorService = (typeof VENDOR_SERVICES)[number];
 
 // The base `type` column is NOT NULL with a legacy CHECK — keep it in sync with

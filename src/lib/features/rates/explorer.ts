@@ -76,7 +76,8 @@ export function filterObservations(rows: EnrichedObs[], f: ObsFilters): Enriched
 		if (f.from && r.check_out && r.check_out < f.from) return false;
 		if (f.to && r.check_in && r.check_in > f.to) return false;
 		if (search) {
-			const hay = `${r.hotelName} ${r.vendorName} ${r.notes ?? ''} ${r.room_type ?? ''}`.toLowerCase();
+			const hay =
+				`${r.hotelName} ${r.vendorName} ${r.notes ?? ''} ${r.room_type ?? ''}`.toLowerCase();
 			if (!hay.includes(search)) return false;
 		}
 		return true;
@@ -151,7 +152,12 @@ export function groupObservationsByHotel(rows: EnrichedObs[]): HotelGroup[] {
 				const lk = `${o.room_type ?? ''}|${o.occupancy ?? ''}|${o.meal_plan}`;
 				let line = lines.get(lk);
 				if (!line) {
-					line = { roomType: o.room_type, occupancy: o.occupancy, mealPlan: o.meal_plan, bands: [] };
+					line = {
+						roomType: o.room_type,
+						occupancy: o.occupancy,
+						mealPlan: o.meal_plan,
+						bands: []
+					};
 					lines.set(lk, line);
 				}
 				line.bands.push({

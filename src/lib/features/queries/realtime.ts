@@ -19,15 +19,17 @@ function queryIdOf(payload: RealtimePostgresChangesPayload<Row>): string | undef
 export function subscribeQueriesRealtime(client: QueryClient): () => void {
 	const channel = supabase
 		.channel('queries-live')
+		.on('postgres_changes', { event: '*', schema: 'public', table: 'queries' }, () =>
+			client.invalidateQueries({ queryKey: ['queries'] })
+		)
 		.on(
 			'postgres_changes',
-			{ event: '*', schema: 'public', table: 'queries' },
-			() => client.invalidateQueries({ queryKey: ['queries'] })
+			{ event: '*', schema: 'public', table: 'query_activity' },
+			(payload) => {
+				const id = queryIdOf(payload as RealtimePostgresChangesPayload<Row>);
+				if (id) client.invalidateQueries({ queryKey: ['queries', id, 'activity'] });
+			}
 		)
-		.on('postgres_changes', { event: '*', schema: 'public', table: 'query_activity' }, (payload) => {
-			const id = queryIdOf(payload as RealtimePostgresChangesPayload<Row>);
-			if (id) client.invalidateQueries({ queryKey: ['queries', id, 'activity'] });
-		})
 		.on('postgres_changes', { event: '*', schema: 'public', table: 'query_replies' }, (payload) => {
 			const id = queryIdOf(payload as RealtimePostgresChangesPayload<Row>);
 			if (id) client.invalidateQueries({ queryKey: ['queries', id, 'replies'] });

@@ -61,7 +61,8 @@ export function makeSnapshot(
 					qty: row.qty,
 					cost_override: row.cost_override === null ? null : Number(row.cost_override),
 					// Materialise "sell at cost" / pooled shares into a fixed price.
-					sell_price: r?.addons.find((l) => l.lineId === row.id)?.sell ?? Number(row.sell_price ?? 0)
+					sell_price:
+						r?.addons.find((l) => l.lineId === row.id)?.sell ?? Number(row.sell_price ?? 0)
 				})),
 				extras: (t.extras ?? []).map((e) => ({
 					label: e.label,
@@ -79,7 +80,10 @@ export function makeSnapshot(
  * Turn a snapshot back into traveller objects that buildQuote / buildProposal
  * accept. Ids are the snapshot refs (stable, unique); add-on line ids are made up.
  */
-export function snapshotToTravellers(snapshot: HajjProposalSnapshot, queryId: string): HajjTraveller[] {
+export function snapshotToTravellers(
+	snapshot: HajjProposalSnapshot,
+	queryId: string
+): HajjTraveller[] {
 	return snapshot.travellers.map((s) => {
 		const { ref, mehram_ref, addons, extras, ...rest } = s;
 		return {

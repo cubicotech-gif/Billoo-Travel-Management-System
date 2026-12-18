@@ -1922,7 +1922,7 @@ CREATE TABLE IF NOT EXISTS public.transport_routes (
 	id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
 	name TEXT NOT NULL CHECK (length(btrim(name)) > 0),
 	category TEXT NOT NULL DEFAULT 'Other'
-		CHECK (category IN ('Airport', 'City to city', 'Complete trip', 'Ziyarat', 'Other')),
+		CHECK (category IN ('Airport', 'City to city', 'Complete trip', 'Multi-stop', 'Ziyarat', 'Other')),
 	sort_order INTEGER NOT NULL DEFAULT 0,
 	active BOOLEAN NOT NULL DEFAULT TRUE,
 	created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -1954,4 +1954,21 @@ CREATE TRIGGER update_transport_routes_updated_at BEFORE UPDATE ON public.transp
 	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 DROP TRIGGER IF EXISTS update_transport_rates_updated_at ON public.transport_rates;
 CREATE TRIGGER update_transport_rates_updated_at BEFORE UPDATE ON public.transport_rates
+	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- App lists (visa types, air routes …) managed in Settings — 20260647
+CREATE TABLE IF NOT EXISTS public.app_lists (
+	id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+	kind TEXT NOT NULL CHECK (kind IN ('visa_type', 'air_route')),
+	name TEXT NOT NULL CHECK (length(btrim(name)) > 0),
+	sort_order INTEGER NOT NULL DEFAULT 0,
+	active BOOLEAN NOT NULL DEFAULT TRUE,
+	created_at TIMESTAMPTZ DEFAULT NOW(),
+	updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_app_lists_kind_name
+	ON public.app_lists (kind, lower(btrim(name)));
+
+DROP TRIGGER IF EXISTS update_app_lists_updated_at ON public.app_lists;
+CREATE TRIGGER update_app_lists_updated_at BEFORE UPDATE ON public.app_lists
 	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

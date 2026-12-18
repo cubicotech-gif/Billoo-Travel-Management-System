@@ -5,7 +5,13 @@ const items: BookingItemAmounts[] = [
 	// Hotel in SAR: quoted 200/250, actual 210/250
 	{ currency: 'SAR', quoted_cost: 200, quoted_sell: 250, actual_cost: 210, actual_sell: 250 },
 	// Tickets in PKR: quoted 150000/180000, actual 155000/180000
-	{ currency: 'PKR', quoted_cost: 150000, quoted_sell: 180000, actual_cost: 155000, actual_sell: 180000 }
+	{
+		currency: 'PKR',
+		quoted_cost: 150000,
+		quoted_sell: 180000,
+		actual_cost: 155000,
+		actual_sell: 180000
+	}
 ];
 
 describe('booking totals', () => {

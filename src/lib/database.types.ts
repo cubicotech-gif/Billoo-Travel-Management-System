@@ -97,8 +97,17 @@ export interface QuotePpSplit {
 	infant: number | null;
 }
 
+/** app_lists.kind — the small pick-lists staff manage in Settings. */
+export type AppListKind = 'visa_type' | 'air_route';
+
 /** transport_routes.category — how routes are grouped in the picker and rate grid. */
-export type TransportRouteCategory = 'Airport' | 'City to city' | 'Complete trip' | 'Ziyarat' | 'Other';
+export type TransportRouteCategory =
+	| 'Airport'
+	| 'City to city'
+	| 'Complete trip'
+	| 'Multi-stop'
+	| 'Ziyarat'
+	| 'Other';
 
 export interface CityBlock {
 	city: string;
@@ -128,7 +137,14 @@ export type DocumentType =
 	| 'receipt'
 	| 'other';
 
-export type ServiceType = 'Flight' | 'Hotel' | 'Visa' | 'Transport' | 'Tour' | 'Insurance' | 'Other';
+export type ServiceType =
+	| 'Flight'
+	| 'Hotel'
+	| 'Visa'
+	| 'Transport'
+	| 'Tour'
+	| 'Insurance'
+	| 'Other';
 
 // Daily rate cards: hotel/transfer/visa are SAR, airline is PKR.
 export type RateItemType = 'hotel' | 'transfer' | 'visa' | 'airline';
@@ -1256,6 +1272,26 @@ export interface Database {
 					notes?: string | null;
 				};
 				Update: Partial<Database['public']['Tables']['hajj_proposals']['Insert']>;
+				Relationships: [];
+			};
+			app_lists: {
+				Row: {
+					id: string;
+					kind: AppListKind;
+					name: string;
+					sort_order: number;
+					active: boolean;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					kind: AppListKind;
+					name: string;
+					sort_order?: number;
+					active?: boolean;
+				};
+				Update: Partial<Database['public']['Tables']['app_lists']['Insert']>;
 				Relationships: [];
 			};
 			transport_vehicles: {

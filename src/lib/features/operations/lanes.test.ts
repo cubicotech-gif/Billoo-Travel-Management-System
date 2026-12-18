@@ -36,10 +36,26 @@ describe('operations lanes', () => {
 
 	it('orders payments oldest-first and check-ins by soonest travel', () => {
 		const lanes = groupIntoLanes([
-			q({ id: 'pay-new', booking_status: 'Payment Pending - Check-in Left', stage_changed_at: '2026-06-10' }),
-			q({ id: 'pay-old', booking_status: 'Payment Pending - Check-in Left', stage_changed_at: '2026-06-01' }),
-			q({ id: 'chk-late', booking_status: 'Payment Done - Check-in Left', travel_date: '2026-07-20' }),
-			q({ id: 'chk-soon', booking_status: 'Payment Done - Check-in Left', travel_date: '2026-06-20' })
+			q({
+				id: 'pay-new',
+				booking_status: 'Payment Pending - Check-in Left',
+				stage_changed_at: '2026-06-10'
+			}),
+			q({
+				id: 'pay-old',
+				booking_status: 'Payment Pending - Check-in Left',
+				stage_changed_at: '2026-06-01'
+			}),
+			q({
+				id: 'chk-late',
+				booking_status: 'Payment Done - Check-in Left',
+				travel_date: '2026-07-20'
+			}),
+			q({
+				id: 'chk-soon',
+				booking_status: 'Payment Done - Check-in Left',
+				travel_date: '2026-06-20'
+			})
 		]);
 		expect(lanes.payments.map((c) => c.query.id)).toEqual(['pay-old', 'pay-new']);
 		expect(lanes.checkins.map((c) => c.query.id)).toEqual(['chk-soon', 'chk-late']);
@@ -47,7 +63,11 @@ describe('operations lanes', () => {
 
 	it('groups only booked, non-deleted deals and tallies outstanding', () => {
 		const lanes = groupIntoLanes([
-			q({ booking_status: 'Payment Pending - Check-in Left', selling_price: 100000, advance_payment_amount: 30000 }),
+			q({
+				booking_status: 'Payment Pending - Check-in Left',
+				selling_price: 100000,
+				advance_payment_amount: 30000
+			}),
 			q({ booking_status: 'Payment Done - Check-in Left' }),
 			q({ booking_status: 'Completed' }),
 			q({ status: 'Quoted' }), // not booked → excluded

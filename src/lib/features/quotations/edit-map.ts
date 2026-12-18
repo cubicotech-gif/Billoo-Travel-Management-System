@@ -1,5 +1,6 @@
 import type { ObsRoomType } from '$lib/database.types';
 import type { Quotation, QuotationLine } from './types';
+import { syncLegs, type TransferLeg } from '$features/transport/legs';
 import {
 	DEFAULT_PRICE_MODES,
 	SHARE_BUCKETS,
@@ -47,17 +48,6 @@ export function roomLabelFromEnum(rt: string | null): string {
 	}
 }
 
-// Common air-ticket routings (incl. multi-city). Chips that fill the route field.
-export const AIRLINE_ROUTES = [
-	'KHI → JED → KHI',
-	'KHI → JED → MED → KHI',
-	'KHI → MED → JED → KHI',
-	'LHE → JED → LHE',
-	'LHE → JED → MED → LHE',
-	'ISB → JED → ISB',
-	'ISB → MED → JED → ISB'
-];
-
 let uidSeq = 0;
 /** Local-only stable id for keying/reordering stay cards. */
 export const uid = (): string => `s${Date.now().toString(36)}_${uidSeq++}`;
@@ -87,7 +77,15 @@ export interface BookedFields {
 	proof: boolean; // a proof/voucher document was filed
 	proofDocId: string; // id of the linked proof document ('' = none)
 }
-const blankBooked = (): BookedFields => ({ booked: false, bookedAt: '', bookingRef: '', contactPerson: '', contactNumber: '', proof: false, proofDocId: '' });
+const blankBooked = (): BookedFields => ({
+	booked: false,
+	bookedAt: '',
+	bookingRef: '',
+	contactPerson: '',
+	contactNumber: '',
+	proof: false,
+	proofDocId: ''
+});
 /** Read booked status off a line's meta when reopening a saved booking. */
 function readBooked(meta: Record<string, unknown>): BookedFields {
 	return {
@@ -131,6 +129,8 @@ export interface HotelForm extends BookedFields {
 export interface TransferForm extends BookedFields {
 	vehicle: string;
 	route: string;
+	/** Complete trip / multi-stop route: one date + time per drive (else empty). */
+	legs: TransferLeg[];
 	date: string; // pick-up date (for the confirmation voucher), '' = none
 	pickupTime: string; // pick-up time (HH:MM), '' = none
 	dropoffDate: string; // drop-off date, '' = none
@@ -203,17 +203,91 @@ export interface BuilderForm {
 	airlineInclude: boolean;
 }
 
-export const newRoom = (): RoomRow => ({ rt: 'Double', customLabel: '', occupancy: 2, qty: 1, cost: 0, sell: 0 });
-export const blankHotel = (city = ''): HotelForm => ({ id: uid(), hotelId: '', city, currency: 'SAR', sel: '', name: '', vendorId: '', mealPlan: 'RO', checkIn: '', checkOut: '', nights: 0, lockCheckIn: false, parallel: false, rooms: [newRoom()], breakfastMode: 'none', breakfastPersons: 0, breakfastCost: 0, breakfastSell: 0, ...blankBooked() });
-export const newTransfer = (): TransferForm => ({ vehicle: '', route: '', date: '', pickupTime: '', dropoffDate: '', dropoffTime: '', currency: 'SAR', vendorId: '', cost: 0, sell: 0, vehicles: 1, ...blankBooked() });
+export const newRoom = (): RoomRow => ({
+	rt: 'Double',
+	customLabel: '',
+	occupancy: 2,
+	qty: 1,
+	cost: 0,
+	sell: 0
+});
+export const blankHotel = (city = ''): HotelForm => ({
+	id: uid(),
+	hotelId: '',
+	city,
+	currency: 'SAR',
+	sel: '',
+	name: '',
+	vendorId: '',
+	mealPlan: 'RO',
+	checkIn: '',
+	checkOut: '',
+	nights: 0,
+	lockCheckIn: false,
+	parallel: false,
+	rooms: [newRoom()],
+	breakfastMode: 'none',
+	breakfastPersons: 0,
+	breakfastCost: 0,
+	breakfastSell: 0,
+	...blankBooked()
+});
+export const newTransfer = (): TransferForm => ({
+	vehicle: '',
+	route: '',
+	legs: [],
+	date: '',
+	pickupTime: '',
+	dropoffDate: '',
+	dropoffTime: '',
+	currency: 'SAR',
+	vendorId: '',
+	cost: 0,
+	sell: 0,
+	vehicles: 1,
+	...blankBooked()
+});
 /** A transport card the user has actually filled in (an untouched blank card is ignored). */
-export function isTransferUsed(t: Pick<TransferForm, 'vehicle' | 'route' | 'cost' | 'sell'>): boolean {
+export function isTransferUsed(
+	t: Pick<TransferForm, 'vehicle' | 'route' | 'cost' | 'sell'>
+): boolean {
 	return !!(t.vehicle.trim() || t.route.trim() || Number(t.cost) || Number(t.sell));
 }
-export const blankVisa = (): VisaForm => ({ type: 'Umrah', otherLabel: '', currency: 'SAR', vendorId: '', cost: 0, sell: 0, persons: 0, ...blankBooked() });
-export const blankOtherService = (): OtherServiceForm => ({ label: '', currency: 'PKR', vendorId: '', cost: 0, sell: 0, qty: 1, ...blankBooked() });
+/** A visa line's name: a listed type, or the typed label when "Other". */
+export function visaName(v: Pick<VisaForm, 'type' | 'otherLabel'>): string {
+	return v.type === 'Other' ? v.otherLabel.trim() || 'Other' : v.type.trim() || 'Umrah';
+}
+export const blankVisa = (): VisaForm => ({
+	type: 'Umrah',
+	otherLabel: '',
+	currency: 'SAR',
+	vendorId: '',
+	cost: 0,
+	sell: 0,
+	persons: 0,
+	...blankBooked()
+});
+export const blankOtherService = (): OtherServiceForm => ({
+	label: '',
+	currency: 'PKR',
+	vendorId: '',
+	cost: 0,
+	sell: 0,
+	qty: 1,
+	...blankBooked()
+});
 export const newFareTier = (cost = 0, sell = 0, count = 0): FareTierRow => ({ count, cost, sell });
-export const blankAirline = (): AirlineForm => ({ sel: '', name: '', route: '', fareClass: '', pnr: '', adultFares: [newFareTier()], childFares: [newFareTier()], infantFares: [newFareTier()], ...blankBooked() });
+export const blankAirline = (): AirlineForm => ({
+	sel: '',
+	name: '',
+	route: '',
+	fareClass: '',
+	pnr: '',
+	adultFares: [newFareTier()],
+	childFares: [newFareTier()],
+	infantFares: [newFareTier()],
+	...blankBooked()
+});
 
 export function blankForm(): BuilderForm {
 	return {
@@ -250,6 +324,21 @@ function pick(value: string, list: string[]): { choice: string; custom: string }
 	return list.includes(value) && value !== 'Custom'
 		? { choice: value, custom: '' }
 		: { choice: 'Custom', custom: value };
+}
+
+/** Saved legs, or (older lines) legs rebuilt from the route with the single pick-up on leg 1. */
+function readLegs(meta: Record<string, unknown>, route: string): TransferLeg[] {
+	const saved = Array.isArray(meta.legs) ? (meta.legs as Record<string, unknown>[]) : null;
+	if (saved?.length)
+		return saved.map((l) => ({
+			from: s(l, 'from'),
+			to: s(l, 'to'),
+			date: s(l, 'date'),
+			time: s(l, 'time')
+		}));
+	return syncLegs(route, [], []).map((l, i) =>
+		i === 0 ? { ...l, date: s(meta, 'date'), time: s(meta, 'pickup_time') } : l
+	);
 }
 
 function shareList(v: readonly string[] | null | undefined): ShareBucket[] {
@@ -326,9 +415,11 @@ export function quotationToForm(q: Quotation, lines: QuotationLine[]): BuilderFo
 				sell: Number(l.unit_sell)
 			});
 		} else if (l.line_type === 'transfer') {
+			const route = s(meta, 'route') || l.label;
 			transfers.push({
 				vehicle: s(meta, 'vehicle_type'),
-				route: s(meta, 'route') || l.label,
+				route,
+				legs: readLegs(meta, route),
 				date: s(meta, 'date'),
 				pickupTime: s(meta, 'pickup_time'),
 				dropoffDate: s(meta, 'dropoff_date'),
@@ -341,10 +432,11 @@ export function quotationToForm(q: Quotation, lines: QuotationLine[]): BuilderFo
 				...readBooked(meta)
 			});
 		} else if (l.line_type === 'visa') {
+			// The visa type is a name from Settings → Visa & tickets (or typed).
 			const vt = s(meta, 'visa_type') || 'Umrah';
 			visas.push({
-				type: vt === 'Umrah' ? 'Umrah' : 'Other',
-				otherLabel: vt === 'Umrah' ? '' : vt,
+				type: vt,
+				otherLabel: '',
 				currency: cur(l.currency),
 				vendorId: l.vendor_id ?? '',
 				cost: Number(l.unit_cost),

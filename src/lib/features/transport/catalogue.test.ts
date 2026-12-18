@@ -28,7 +28,13 @@ const route = (
 	sort_order = 0,
 	active = true
 ): TransportRoute => ({ id, name, category, sort_order, active, created_at: '', updated_at: '' });
-const rate = (vehicle_id: string, route_id: string, cost: number, sell: number, rate_date = '2026-12-16'): TransportRate => ({
+const rate = (
+	vehicle_id: string,
+	route_id: string,
+	cost: number,
+	sell: number,
+	rate_date = '2026-12-16'
+): TransportRate => ({
 	id: `${vehicle_id}-${route_id}`,
 	vehicle_id,
 	route_id,
@@ -67,7 +73,14 @@ describe('transport catalogue', () => {
 
 	it('guesses a category for a typed route', () => {
 		expect(guessCategory('Madinah Ziyarat')).toBe('Ziyarat');
-		expect(guessCategory('Makkah → Madinah → Jeddah')).toBe('Complete trip');
+		expect(guessCategory('Jeddah Airport → Makkah Hotel → Madinah Hotel → Madinah Airport')).toBe(
+			'Complete trip'
+		);
+		expect(guessCategory('Madinah Airport → Madinah Hotel → Makkah Hotel → Jeddah Airport')).toBe(
+			'Complete trip'
+		);
+		expect(guessCategory('Makkah → Madinah → Jeddah')).toBe('Multi-stop');
+		expect(guessCategory('Makkah → Madinah → Makkah')).toBe('Multi-stop');
 		expect(guessCategory('Makkah → Jeddah')).toBe('Airport');
 		expect(guessCategory('Makkah → Madinah')).toBe('City to city');
 		expect(guessCategory('Taif tour')).toBe('Other');
@@ -75,7 +88,12 @@ describe('transport catalogue', () => {
 
 	it('groups active routes by category in a fixed order', () => {
 		const g = groupRoutes(cat.routes);
-		expect(g.map((x) => x.category)).toEqual(['Airport', 'City to city', 'Complete trip', 'Ziyarat']);
+		expect(g.map((x) => x.category)).toEqual([
+			'Airport',
+			'City to city',
+			'Complete trip',
+			'Ziyarat'
+		]);
 		expect(groupRoutes(cat.routes, true).at(-1)?.routes[0]?.name).toBe('Taif');
 	});
 
@@ -94,14 +112,28 @@ describe('planTransportSave', () => {
 	const base = { currency: 'SAR' as const, vendorId: null };
 
 	it('saves nothing when the rate is unchanged and fresh', () => {
-		const p = planTransportSave(cat, [{ ...base, vehicle: 'GMC', route: 'Makkah → Madinah', cost: 700, sell: 800 }], '2026-12-17');
+		const p = planTransportSave(
+			cat,
+			[{ ...base, vehicle: 'GMC', route: 'Makkah → Madinah', cost: 700, sell: 800 }],
+			'2026-12-17'
+		);
 		expect(p).toEqual({ newVehicles: [], newRoutes: [], rates: [] });
 	});
 
 	it('saves a changed or stale rate under the catalogue spelling', () => {
-		const changed = planTransportSave(cat, [{ ...base, vehicle: 'gmc', route: 'makkah -> madinah', cost: 700, sell: 850 }], '2026-12-17');
-		expect(changed.rates).toEqual([{ ...base, vehicle: 'GMC', route: 'Makkah → Madinah', cost: 700, sell: 850 }]);
-		const stale = planTransportSave(cat, [{ ...base, vehicle: 'GMC', route: 'Makkah → Madinah', cost: 700, sell: 800 }], '2026-12-25');
+		const changed = planTransportSave(
+			cat,
+			[{ ...base, vehicle: 'gmc', route: 'makkah -> madinah', cost: 700, sell: 850 }],
+			'2026-12-17'
+		);
+		expect(changed.rates).toEqual([
+			{ ...base, vehicle: 'GMC', route: 'Makkah → Madinah', cost: 700, sell: 850 }
+		]);
+		const stale = planTransportSave(
+			cat,
+			[{ ...base, vehicle: 'GMC', route: 'Makkah → Madinah', cost: 700, sell: 800 }],
+			'2026-12-25'
+		);
 		expect(stale.rates).toHaveLength(1);
 	});
 
@@ -116,7 +148,7 @@ describe('planTransportSave', () => {
 			'2026-12-17'
 		);
 		expect(p.newVehicles).toEqual(['Hiace']);
-		expect(p.newRoutes).toEqual([{ name: 'Makkah → Taif → Makkah', category: 'Complete trip' }]);
+		expect(p.newRoutes).toEqual([{ name: 'Makkah → Taif → Makkah', category: 'Multi-stop' }]);
 		expect(p.rates).toHaveLength(3);
 	});
 

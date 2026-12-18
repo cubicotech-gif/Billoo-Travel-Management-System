@@ -370,14 +370,8 @@ export function computeQuote(input: { roe: number; travellers: CalcTraveller[] }
 	);
 
 	const sar = byCurrency.find((c) => c.currency === 'SAR');
-	const pkrCost = add(
-		add(convertToPkr(money(sar?.cost ?? 0, 'SAR'), roe), ticketCost),
-		otherCost
-	);
-	const pkrSell = add(
-		add(convertToPkr(money(sar?.sell ?? 0, 'SAR'), roe), ticketSell),
-		otherSell
-	);
+	const pkrCost = add(add(convertToPkr(money(sar?.cost ?? 0, 'SAR'), roe), ticketCost), otherCost);
+	const pkrSell = add(add(convertToPkr(money(sar?.sell ?? 0, 'SAR'), roe), ticketSell), otherSell);
 
 	return {
 		travellers: results,
