@@ -4,7 +4,11 @@ import { updateQuery } from '$features/queries/api';
 import { logActivity } from '$features/queries/activity';
 import type { PaxCounts, QuotationResult } from './calculator';
 import type { Quotation, QuotationLine } from './types';
-import type { QuotePpSplit } from '$lib/database.types';
+import type { Database, QuotePpSplit } from '$lib/database.types';
+import { tolerantWrite, warnMissingColumn } from './tolerant';
+
+type QuotationInsert = Database['public']['Tables']['quotations']['Insert'];
+type QuotationUpdate = Partial<QuotationInsert>;
 
 function unwrap<T>(result: { data: T | null; error: { message: string } | null }): T {
 	if (result.error) throw new Error(result.error.message);
@@ -86,36 +90,34 @@ export interface SaveQuotationArgs {
 /** Persist a calculated quotation as a new version, with its line breakdown. */
 export async function createQuotation(args: SaveQuotationArgs): Promise<Quotation> {
 	const version = await nextVersion(args.queryId);
-	const quotation = unwrap<Quotation>(
-		await supabase
-			.from('quotations')
-			.insert({
-				query_id: args.queryId,
-				version,
-				roe: args.roe,
-				usd_rate: args.usd && args.usd > 0 ? args.usd : null,
-				adults: args.pax.adults,
-				children: args.pax.children,
-				infants: args.pax.infants,
-				sar_cost: args.result.sarCost,
-				sar_sell: args.result.sarSell,
-				tickets_cost_pkr: args.result.ticketsCostPkr,
-				tickets_sell_pkr: args.result.ticketsSellPkr,
-				total_cost_pkr: args.result.totalCostPkr,
-				total_sell_pkr: args.result.totalSellPkr,
-				profit_pkr: args.result.profitPkr,
-				per_person_pkr: args.perPersonPkr ?? 0,
-				pp_include_infants: args.ppIncludeInfants ?? false,
-				price_modes: args.priceModes ?? ['per_head'],
-				pp_split: args.ppSplit ?? null,
-				label: args.label ?? null,
-				valid_until: args.validUntil ?? null,
-				inclusions: args.inclusions ?? [],
-				exclusions: args.exclusions ?? [],
-				whatsapp_text: args.whatsappText
-			})
-			.select()
-			.single()
+	const quotation = await tolerantWrite<QuotationInsert, Quotation>(
+		{
+			query_id: args.queryId,
+			version,
+			roe: args.roe,
+			usd_rate: args.usd && args.usd > 0 ? args.usd : null,
+			adults: args.pax.adults,
+			children: args.pax.children,
+			infants: args.pax.infants,
+			sar_cost: args.result.sarCost,
+			sar_sell: args.result.sarSell,
+			tickets_cost_pkr: args.result.ticketsCostPkr,
+			tickets_sell_pkr: args.result.ticketsSellPkr,
+			total_cost_pkr: args.result.totalCostPkr,
+			total_sell_pkr: args.result.totalSellPkr,
+			profit_pkr: args.result.profitPkr,
+			per_person_pkr: args.perPersonPkr ?? 0,
+			pp_include_infants: args.ppIncludeInfants ?? false,
+			price_modes: args.priceModes ?? ['per_head'],
+			pp_split: args.ppSplit ?? null,
+			label: args.label ?? null,
+			valid_until: args.validUntil ?? null,
+			inclusions: args.inclusions ?? [],
+			exclusions: args.exclusions ?? [],
+			whatsapp_text: args.whatsappText
+		},
+		(row) => supabase.from('quotations').insert(row).select().single(),
+		warnMissingColumn('quotations')
 	);
 
 	if (args.result.lines.length > 0) {
@@ -154,35 +156,32 @@ export async function createQuotation(args: SaveQuotationArgs): Promise<Quotatio
  * routine and the booking timeline already records the meaningful moves.
  */
 export async function updateQuotationFull(id: string, args: SaveQuotationArgs): Promise<Quotation> {
-	const quotation = unwrap<Quotation>(
-		await supabase
-			.from('quotations')
-			.update({
-				roe: args.roe,
-				usd_rate: args.usd && args.usd > 0 ? args.usd : null,
-				adults: args.pax.adults,
-				children: args.pax.children,
-				infants: args.pax.infants,
-				sar_cost: args.result.sarCost,
-				sar_sell: args.result.sarSell,
-				tickets_cost_pkr: args.result.ticketsCostPkr,
-				tickets_sell_pkr: args.result.ticketsSellPkr,
-				total_cost_pkr: args.result.totalCostPkr,
-				total_sell_pkr: args.result.totalSellPkr,
-				profit_pkr: args.result.profitPkr,
-				per_person_pkr: args.perPersonPkr ?? 0,
-				pp_include_infants: args.ppIncludeInfants ?? false,
-				price_modes: args.priceModes ?? ['per_head'],
-				pp_split: args.ppSplit ?? null,
-				label: args.label ?? null,
-				valid_until: args.validUntil ?? null,
-				inclusions: args.inclusions ?? [],
-				exclusions: args.exclusions ?? [],
-				whatsapp_text: args.whatsappText
-			})
-			.eq('id', id)
-			.select()
-			.single()
+	const quotation = await tolerantWrite<QuotationUpdate, Quotation>(
+		{
+			roe: args.roe,
+			usd_rate: args.usd && args.usd > 0 ? args.usd : null,
+			adults: args.pax.adults,
+			children: args.pax.children,
+			infants: args.pax.infants,
+			sar_cost: args.result.sarCost,
+			sar_sell: args.result.sarSell,
+			tickets_cost_pkr: args.result.ticketsCostPkr,
+			tickets_sell_pkr: args.result.ticketsSellPkr,
+			total_cost_pkr: args.result.totalCostPkr,
+			total_sell_pkr: args.result.totalSellPkr,
+			profit_pkr: args.result.profitPkr,
+			per_person_pkr: args.perPersonPkr ?? 0,
+			pp_include_infants: args.ppIncludeInfants ?? false,
+			price_modes: args.priceModes ?? ['per_head'],
+			pp_split: args.ppSplit ?? null,
+			label: args.label ?? null,
+			valid_until: args.validUntil ?? null,
+			inclusions: args.inclusions ?? [],
+			exclusions: args.exclusions ?? [],
+			whatsapp_text: args.whatsappText
+		},
+		(row) => supabase.from('quotations').update(row).eq('id', id).select().single(),
+		warnMissingColumn('quotations')
 	);
 
 	await supabase.from('quotation_lines').delete().eq('quotation_id', id);
@@ -250,37 +249,35 @@ export async function cloneQuotation(
 ): Promise<Quotation> {
 	const src = await getQuotation(sourceId);
 	const version = await nextVersion(src.query_id);
-	const copy = unwrap<Quotation>(
-		await supabase
-			.from('quotations')
-			.insert({
-				query_id: src.query_id,
-				version,
-				roe: src.roe,
-				usd_rate: src.usd_rate,
-				adults: src.adults,
-				children: src.children,
-				infants: src.infants,
-				sar_cost: src.sar_cost,
-				sar_sell: src.sar_sell,
-				tickets_cost_pkr: src.tickets_cost_pkr,
-				tickets_sell_pkr: src.tickets_sell_pkr,
-				total_cost_pkr: src.total_cost_pkr,
-				total_sell_pkr: src.total_sell_pkr,
-				profit_pkr: src.profit_pkr,
-				per_person_pkr: src.per_person_pkr,
-				pp_include_infants: src.pp_include_infants,
-				price_modes: src.price_modes,
-				pp_split: src.pp_split,
-				label: src.label,
-				valid_until: src.valid_until,
-				inclusions: src.inclusions,
-				exclusions: src.exclusions,
-				whatsapp_text: src.whatsapp_text,
-				status
-			})
-			.select()
-			.single()
+	const copy = await tolerantWrite<QuotationInsert, Quotation>(
+		{
+			query_id: src.query_id,
+			version,
+			roe: src.roe,
+			usd_rate: src.usd_rate,
+			adults: src.adults,
+			children: src.children,
+			infants: src.infants,
+			sar_cost: src.sar_cost,
+			sar_sell: src.sar_sell,
+			tickets_cost_pkr: src.tickets_cost_pkr,
+			tickets_sell_pkr: src.tickets_sell_pkr,
+			total_cost_pkr: src.total_cost_pkr,
+			total_sell_pkr: src.total_sell_pkr,
+			profit_pkr: src.profit_pkr,
+			per_person_pkr: src.per_person_pkr,
+			pp_include_infants: src.pp_include_infants,
+			price_modes: src.price_modes,
+			pp_split: src.pp_split,
+			label: src.label,
+			valid_until: src.valid_until,
+			inclusions: src.inclusions,
+			exclusions: src.exclusions,
+			whatsapp_text: src.whatsapp_text,
+			status
+		},
+		(row) => supabase.from('quotations').insert(row).select().single(),
+		warnMissingColumn('quotations')
 	);
 	await copyQuotationLines(sourceId, copy.id);
 	return copy;
@@ -292,25 +289,23 @@ export async function createBlankBookingQuotation(queryId: string): Promise<Quot
 	const q = unwrap<{ adults: number; children: number; infants: number }>(
 		await supabase.from('queries').select('adults, children, infants').eq('id', queryId).single()
 	);
-	return unwrap<Quotation>(
-		await supabase
-			.from('quotations')
-			.insert({
-				query_id: queryId,
-				version,
-				roe: 0,
-				adults: q.adults,
-				children: q.children,
-				infants: q.infants,
-				total_cost_pkr: 0,
-				total_sell_pkr: 0,
-				profit_pkr: 0,
-				per_person_pkr: 0,
-				whatsapp_text: '',
-				status: 'accepted'
-			})
-			.select()
-			.single()
+	return await tolerantWrite<QuotationInsert, Quotation>(
+		{
+			query_id: queryId,
+			version,
+			roe: 0,
+			adults: q.adults,
+			children: q.children,
+			infants: q.infants,
+			total_cost_pkr: 0,
+			total_sell_pkr: 0,
+			profit_pkr: 0,
+			per_person_pkr: 0,
+			whatsapp_text: '',
+			status: 'accepted'
+		},
+		(row) => supabase.from('quotations').insert(row).select().single(),
+		warnMissingColumn('quotations')
 	);
 }
 
@@ -319,8 +314,10 @@ export async function updateQuotation(
 	id: string,
 	patch: { whatsapp_text?: string; label?: string | null }
 ): Promise<Quotation> {
-	return unwrap<Quotation>(
-		await supabase.from('quotations').update(patch).eq('id', id).select().single()
+	return tolerantWrite<QuotationUpdate, Quotation>(
+		patch,
+		(row) => supabase.from('quotations').update(row).eq('id', id).select().single(),
+		warnMissingColumn('quotations')
 	);
 }
 
