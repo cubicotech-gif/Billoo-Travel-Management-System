@@ -737,11 +737,18 @@
 		// Booking stage edits update ONE quotation in place (no version spam — the
 		// booking is the source of truth). Quote stage mints a new version each save.
 		let quotation: Quotation;
-		if (booking && savedId) {
-			quotation = await $updateFull.mutateAsync({ id: savedId, args });
-		} else {
-			quotation = await $createQuotation.mutateAsync(args);
-			savedId = quotation.id;
+		try {
+			if (booking && savedId) {
+				quotation = await $updateFull.mutateAsync({ id: savedId, args });
+			} else {
+				quotation = await $createQuotation.mutateAsync(args);
+				savedId = quotation.id;
+			}
+		} catch (e) {
+			// Never fail silently — staff must know the quote wasn't saved.
+			const msg = e instanceof Error ? e.message : String(e);
+			alert(`Could not save: ${msg}`);
+			return;
 		}
 		// Keep the query's headline pax in sync with what was actually priced, so the
 		// package panel + itinerary/voucher header + passenger table all match the
